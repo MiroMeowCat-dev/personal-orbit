@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MM-C / ORBITER 02 · 飞船模型</title><link rel="stylesheet" href="fonts-misans.css"><link rel="stylesheet" href="ship-lab.css?v=14"></head>
+<body data-view="overall"><header><a href="./" aria-label="返回个人星系">↖ PERSONAL ORBIT</a><div class="identity">MM-C / ORBITER 02<small>FLIGHT HARDWARE STUDY</small></div><span class="revision">MODEL 14</span></header>
+<main><section class="stage" aria-label="飞船三维检视"><canvas id="ship-canvas" aria-label="可拖动旋转的飞船模型"></canvas><div class="stage-caption"><span id="view-code">01 / VEHICLE</span><h1 id="view-title">巡航外形</h1><p id="view-caption">着陆机构内收 · 弧面整流盖与船身齐平</p></div><p class="gesture">拖动观察 · 滚轮缩放</p></section>
+<aside aria-label="模型控制"><nav aria-label="检视部位"><button data-view="overall" aria-pressed="true">整船</button><button data-view="engines" aria-pressed="false">发动机舱</button><button data-view="gear" aria-pressed="false">着陆机构</button></nav>
+<section class="control-section"><h2>姿态联动</h2>
+<label for="pitch">俯仰 <output id="pitch-value">0°</output></label><input id="pitch" type="range" min="-35" max="35" value="0">
+<label for="yaw">偏航 <output id="yaw-value">0°</output></label><input id="yaw" type="range" min="-35" max="35" value="0">
+<label for="roll">滚转 <output id="roll-value">0°</output></label><input id="roll" type="range" min="-35" max="35" value="0">
+<button id="pose-reset" class="text-action">重置姿态 ↶</button></section>
+<section class="control-section"><h2>着陆机构</h2><label for="gear">展开程度 <output id="gear-value">0%</output></label><input id="gear" type="range" min="0" max="100" value="0"><button id="cycle-gear" class="action">展开着陆机构 ↗</button><p id="gear-stage" class="detail" aria-live="polite">机构内收 · 整流盖闭合</p></section>
+<section class="control-section"><h2>发动机</h2><label for="engine-mode">点火组合</label><select id="engine-mode"><option value="off">全部熄火</option><option value="sea">三台海平面发动机</option><option value="vacuum">三台真空发动机</option><option value="all">六台全部点火</option></select><label for="throttle">推力演示 <output id="throttle-value">50%</output></label><input id="throttle" type="range" min="0" max="100" value="50"><p class="detail">外圈大喷口：真空发动机<br>内圈小喷口：海平面发动机，可摆动</p></section>
+<p class="source">发动机构型参考 <a href="https://www.spacex.com/vehicles/starship/design" target="_blank" rel="noreferrer">SpaceX Starship</a>。着陆机构为 MM-C 原创设计。</p></aside></main><script type="module" src="ship-lab.js?v=14"></script></body></html>

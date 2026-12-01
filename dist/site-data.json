@@ -1,0 +1,18 @@
+{
+  "name": "MiroMeowCat",
+  "contactEmail": "",
+  "socials": [
+    {"name": "哔哩哔哩", "label": "Bilibili", "icon": "b", "url": ""},
+    {"name": "小红书", "label": "生活与灵感", "icon": "红", "url": ""},
+    {"name": "抖音", "label": "Douyin", "icon": "♪", "url": ""},
+    {"name": "微信", "label": "WeChat", "icon": "微", "url": ""},
+    {"name": "微博", "label": "Weibo", "icon": "W", "url": ""},
+    {"name": "知乎", "label": "Zhihu", "icon": "知", "url": ""},
+    {"name": "GitHub", "label": "代码与项目", "icon": "⌘", "url": ""},
+    {"name": "YouTube", "label": "长一点的影像", "icon": "▷", "url": ""},
+    {"name": "Instagram", "label": "日常与旅行", "icon": "◎", "url": ""},
+    {"name": "X", "label": "想法与碎片", "icon": "X", "url": ""},
+    {"name": "LinkedIn", "label": "职业与成长", "icon": "in", "url": ""},
+    {"name": "TikTok", "label": "Short moments", "icon": "♫", "url": ""}
+  ]
+}
