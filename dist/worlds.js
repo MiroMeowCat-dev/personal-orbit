@@ -1,6 +1,7 @@
 import * as T from './assets/three.module.js';
 import {createModel} from './models.js';
-import {addCoreSignature,createCoreShellMaterial,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=26';
+import {addCoreSignature,createCoreShellMaterial,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=27';
+import {identityPoint} from './identity.js';
 import {addWorldSignature} from './world-signatures.js';
 import {spherePanel} from './planet-shell.js?v=26';
 import {createFloatingShell} from './floating-shell.js?v=26';
@@ -26,11 +27,26 @@ function paint(id){if(typeof document==='undefined')return null;const c=document
  for(let i=0;i<28;i++){const y=i*18;x.strokeStyle=id==='journey'?'#afbd8b20':'#d9dfd01c';x.lineWidth=i%4===0?2:1;x.beginPath();for(let j=0;j<=100;j++){const px=j*10.24,py=y+(id==='journey'?Math.sin(j*.18+i*.42)*12:Math.sin(j*.10+i*.35)*3);j?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();}
  if(['ai','lab','connect'].includes(id))for(let i=0;i<24;i++){const px=i*43;x.strokeStyle='#d7ddd020';x.lineWidth=1;x.strokeRect(px,120+(i%3)*36,36,210-(i%4)*24);for(let j=0;j<3;j++){x.fillStyle='#e8e5df3a';x.fillRect(px+8,138+(i%3)*36+j*11,13,2);}}
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;return texture;}
-function launchPad(root,n,r,m,{deck=m.white,center=m.dark,marking=m.dark,span=1}={}){const pad=surfaceFrame(root,n,r);pad.name='surface-launchpad';pad.userData.landingPad=true;pad.scale.set(span,1,span);
- cylinder(pad,.134,.035,m.metal,V(0,.004,0));cylinder(pad,.115,.016,deck,V(0,.029,0));cylinder(pad,.052,.003,center,V(0,.038,0));ring(pad,.094,.002,m.copper,V(0,.039,0));
- for(let i=0;i<8;i++){const a=i/8*TAU;const tick=put(pad,new T.BoxGeometry(.016,.002,.004),marking,V(Math.cos(a)*.079,.039,Math.sin(a)*.079));tick.rotation.y=-a;}
- for(const x of [-.093,.093])for(const z of [-.071,.071])cylinder(pad,.009,.065,m.metal,V(x,-.028,z));
- return{pad,point:n.clone().multiplyScalar(r+.039),normal:n.clone()};}
+export const DOCK_PRESS=.021;
+function launchPad(root,n,r,m,isCore){
+ const pad=surfaceFrame(root,n,r),surface=new T.Group();
+ pad.name='surface-launchpad';surface.name='landing-button';pad.add(surface);
+ pad.rotateY(Math.PI);
+ const width=isCore?.187:.153;
+ cylinder(pad,width,.052,m.metal,V(0,-.006,0));
+ cylinder(surface,width-.012,.021,m.white,V(0,.0285,0));
+ const edge=mat(0xb09267,.62,.31,{emissive:0xe5ae62,emissiveIntensity:0});
+ const ink=mat(0x6a5030,.50,.32,{emissive:0xc99655,emissiveIntensity:0});
+ ring(surface,width-.014,.0052,edge,V(0,.039,0));
+ const points=Array.from({length:128},(_,i)=>{
+  const p=identityPoint(i/128*TAU);
+  return V(p.x*width*.47,.043+p.z*.005,-p.y*width*.47);
+ });
+ put(surface,new T.TubeGeometry(new T.CatmullRomCurve3(points,true),128,.0030,8,true),ink);
+ return{pad,surface,width,point:n.clone().multiplyScalar(r+.039),normal:n.clone(),set(signal=0,press=0){
+  edge.emissiveIntensity=signal*1.65;ink.emissiveIntensity=signal*.16;surface.position.y=-DOCK_PRESS*press;
+ }};
+}
 export function createWorld(id,{ornaments=true}={}){
  const group=new T.Group();group.name='world:'+id;group.userData.id=id;const radius=WORLD_RADIUS,q=new T.Quaternion().setFromUnitVectors(Y,SURFACE_NORMAL),shell=new T.Group();shell.quaternion.copy(q);group.add(shell);
  const m={white:mat(0xe9e6de,.08,.37),metal:mat(0x899996,.72,.29),dark:mat(0x24383c,.35,.34),copper:mat(0xb99c70,.7,.32),glow:mat(0x9ec9c1,.2,.22,{emissive:0x608f89,emissiveIntensity:.28})};
@@ -45,12 +61,12 @@ export function createWorld(id,{ornaments=true}={}){
  const body=put(skin,spherePanel(radius,hatchAngle,Math.PI,0,TAU,64,128,.035,{smoothSkin:isCore}),bodyMaterial);body.name='continuous-world-shell';
  const hatch=createFloatingShell(skin,m,{radius,angle:hatchAngle,material:id==='lab'?m.white:bodyMaterial,smoothSkin:isCore});
  const site=new T.Group();site.name='surface-site';site.quaternion.copy(q);site.position.copy(SURFACE_NORMAL).multiplyScalar(radius);group.add(site);
- const padX=isCore?0:-.22,padZ=isCore?-.58:-.52,padLocal=V(padX,Math.sqrt(radius*radius-padX*padX-padZ*padZ),padZ),normal=padLocal.clone().normalize().applyQuaternion(q);
- const padFinish=isCore?{deck:mat(0x747d60,.34,.39),center:mat(0x6d765b,.27,.43),marking:m.copper,span:1.51}:undefined;
- const dock=launchPad(group,normal,radius,m,padFinish);
- const accents=new T.Group();accents.name='world-landmarks';group.add(accents);let signature=null,archiveInsignia=null,animate=()=>{};const transientDecorations=[];
+ const latitude=hatchAngle+.30;
+ const normal=V(.28*Math.sin(latitude),Math.cos(latitude),Math.sqrt(1-.28**2)*Math.sin(latitude)).applyQuaternion(skinRotation);
+ const dock=launchPad(group,normal,radius,m,isCore);
+ const accents=new T.Group();accents.name='world-landmarks';group.add(accents);let signature=null,animate=()=>{};const transientDecorations=[];
  if(ornaments){if(isCore){
-  archiveInsignia=addCoreSignature(accents,{radius,lid:hatch.lid,metal:m.metal,copper:m.copper});
+  addCoreSignature(accents,{radius,lid:hatch.lid,metal:m.metal,copper:m.copper});
  }else if(id==='life'){
   const source=createModel('life'),traveller=source.parts[1].object;traveller.removeFromParent();traveller.children[0].position.x=1.36;traveller.scale.setScalar(.91);accents.add(traveller);transientDecorations.push(traveller);animate=t=>source.update(t);
  }else{
@@ -67,14 +83,14 @@ export function createWorld(id,{ornaments=true}={}){
   else if(id==='journey'){const base=cylinder(mount,.075,.012,mat(0x718665,.04,.78));for(let j=0;j<3;j++){const peak=put(mount,new T.ConeGeometry(.030+j*.005,.07+j*.024,5),j===1?m.white:mat(0x819574,.03,.8),V((j-1)*.034,.035+j*.01,0));peak.rotation.y=j*.7;}}
   else if(id==='connect'){put(mount,new T.BoxGeometry(.115,.014,.085),m.metal);for(let x=0;x<4;x++)for(let z=0;z<3;z++)put(mount,new T.BoxGeometry(.021,.004,.021),m.dark,V((x-1.5)*.025,.010,(z-1)*.025));}
  }
- // Keep surface decorations and the pad attached to the physical cap that supports them.
+ // The landing switch shares the stationary hull. Other fixtures follow the cap beneath them.
  {
-  group.updateWorldMatrix(true,true);const candidates=[dock.pad,...accents.children,...group.children.filter(o=>o!==shell&&o!==site&&o!==accents&&o!==dock.pad)];
+  group.updateWorldMatrix(true,true);const candidates=[...accents.children,...group.children.filter(o=>o!==shell&&o!==site&&o!==accents&&o!==dock.pad)];
   for(const object of candidates){if(transientDecorations.includes(object))continue;const bounds=new T.Box3().setFromObject(object),center=skin.worldToLocal(bounds.getCenter(V()));if(center.y>Math.cos(hatchAngle)*radius+.018)hatch.lid.attach(object);}
  }
  const transientMaterials=[];for(const root of transientDecorations){const copies=new Map();root.traverse(o=>{if(!o.material)return;const copy=m=>{if(!copies.has(m)){const c=m.clone();copies.set(m,c);transientMaterials.push({material:c,opacity:m.opacity,transparent:m.transparent,depthWrite:m.depthWrite});}return copies.get(m);};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);});}
  function setArchiveProgress(progress){const hidden=T.MathUtils.smootherstep(progress/.10,0,1),alpha=1-hidden;for(const root of transientDecorations)root.visible=alpha>.001;for(const e of transientMaterials){e.material.opacity=e.opacity*alpha;e.material.transparent=e.transparent||alpha<.999;e.material.depthWrite=e.depthWrite&&alpha>.98;}}
- return{id,group,site,shell,body,hatch,accents,signature,archiveInsignia,setArchiveProgress,radius:1.30,groundRadius:radius,cameraRadius:isCore?1.06:radius,landing:dock.point,landingNormal:dock.normal,pad:dock.pad,materials:m,surfaceRadiusAt:()=>radius,
+ return{id,group,site,shell,body,hatch,accents,signature,setArchiveProgress,radius:1.30,groundRadius:radius,cameraRadius:isCore?1.06:radius,landing:dock.point,landingNormal:dock.normal,dock,materials:m,surfaceRadiusAt:()=>radius,
   update(t){animate(t);},setOpen(p){hatch.apply(p);},
   dispose(){disposed=true;const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[])ms.add(m);});gs.forEach(g=>g.dispose());ms.forEach(m=>{for(const key of ['map','roughnessMap','normalMap'])m[key]?.dispose();m.dispose();});}
  };

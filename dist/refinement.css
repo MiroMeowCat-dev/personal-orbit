@@ -21,3 +21,7 @@ body.archive-opened #archive-panel:before{display:none}.archive-close{position:a
 .research-entry dt{font-weight:600;margin-top:12px}
 .research-entry dd{margin:0}
 .research-entry a{text-decoration:underline;text-underline-offset:.22em}
+#landing-target{position:absolute;z-index:15;transform:translate(-50%,-50%);border-radius:50%;background:transparent}
+#landing-target:focus-visible{outline:1px solid var(--signal);outline-offset:3px}
+body:is([data-view=station-orbit],[data-view=descent]) :is(.coordinate-grid,#interaction-hint,#location-code,.pill-divider){display:none}
+body:is([data-view=station-orbit],[data-view=descent]) .system-tools{visibility:hidden}

@@ -1,5 +1,4 @@
 import * as T from './assets/three.module.js';
-import {identityPoint} from './identity.js';
 
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const UP=V(0,1,0),FRONT=V(0,0,1),TAU=Math.PI*2;
@@ -121,44 +120,6 @@ function addBelt(parent,radius,metal,accent){
  part(tick,new T.BoxGeometry(.066,.014,.006),accent,'belt-alignment-index');
 }
 
-function placeInsignia(parent,radius){
- const insignia=new T.Group();
- insignia.name='core-shell-insignia';
- insignia.userData.archivePort='core';
- parent.add(insignia);
- const normal=V(.48,.38,.791).normalize();
- const right=UP.clone().cross(normal).normalize().applyAxisAngle(normal,-.08),up=normal.clone().cross(right);
- const face=new T.MeshPhysicalMaterial({color:0xbd945a,metalness:.72,roughness:.28,clearcoat:.34});
- const shoulder=new T.MeshPhysicalMaterial({color:0x8c633c,metalness:.59,roughness:.36});
- const profile=[[-.008,0],[-.008,.004],[-.005,.008],[.005,.008],[.008,.004],[.008,0]];
- const steps=176,positions=[],indices=[],geometry=new T.BufferGeometry();
- for(let side=0;side<profile.length-1;side++){
-  const start=indices.length;
-  for(let i=0;i<=steps;i++){
-   const t=i/steps*TAU,p=identityPoint(t),tangent=identityPoint(t+.001).sub(identityPoint(t-.001));
-   const cross=V(-tangent.y,tangent.x,0).normalize();
-   const vertex=positions.length/3;
-   for(const [width,height] of [profile[side],profile[side+1]]){
-    const v=normal.clone().multiplyScalar(radius).addScaledVector(right,p.x*.055+cross.x*width)
-     .addScaledVector(up,p.y*.055+cross.y*width).normalize().multiplyScalar(radius+.006+p.z*.012+height);
-    positions.push(v.x,v.y,v.z);
-   }
-   if(i)indices.push(vertex-2,vertex,vertex-1,vertex-1,vertex,vertex+1);
-  }
-  geometry.addGroup(start,indices.length-start,side===0||side===4?1:0);
- }
- geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
- geometry.setIndex(indices);
- geometry.computeVertexNormals();
- part(insignia,geometry,[face,shoulder],'infinity-inlay');
-
- // A wider, invisible hit area makes the curved mark usable independently of its engraved stroke.
- const hit=part(insignia,new T.CircleGeometry(.102,48),new T.MeshBasicMaterial({visible:false}),'insignia-hit-area');
- hit.position.copy(normal).multiplyScalar(radius+.008);
- hit.quaternion.setFromUnitVectors(FRONT,normal);
- return insignia;
-}
-
 export function addCoreSignature(parent,{radius,lid,metal,copper}){
  const earFinish=new T.MeshPhysicalMaterial({color:0x6e795d,metalness:.47,roughness:.41,clearcoat:.27});
  for(const side of [-1,1])addEar(parent,radius,side,metal,copper,earFinish);
@@ -167,5 +128,4 @@ export function addCoreSignature(parent,{radius,lid,metal,copper}){
  beltMetal.roughness=.30;
  beltMetal.metalness=.78;
  addBelt(lid,radius,beltMetal,copper);
- return placeInsignia(parent,radius);
 }

@@ -2,15 +2,18 @@ import * as T from './assets/three.module.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),clamp=T.MathUtils.clamp;
 export const ease=x=>{const t=clamp(x,0,1);return t*t*t*(t*(t*6-15)+10);};
 /** One continuous, arc-length sampled flight. The endpoint normals also define takeoff and touchdown. */
-export function createJourneyPath({start,source,sourceNormal,sourceRadius,target,landing,normal,targetRadius,initialQuaternion=null,obstacles=[]}){
+export function createJourneyPath({start,source,sourceNormal,sourceRadius,target,landing,normal,targetRadius,initialQuaternion=null,arrivalFrame=null,obstacles=[]}){
  const bodies=[{center:source,radius:sourceRadius},{center:target,radius:targetRadius},...obstacles];
  let curve,selected=0,minClearance=Infinity;
  for(let attempt=0;attempt<12;attempt++){
-  const lift=1.6+attempt*.45,exit=start.clone().addScaledVector(sourceNormal,lift),entry=landing.clone().addScaledVector(normal,1.8+attempt*.20),rs=exit.clone().sub(target),re=entry.clone().sub(target),turn=new T.Quaternion().setFromUnitVectors(rs.clone().normalize(),re.clone().normalize()),points=[start,start.clone().addScaledVector(sourceNormal,.25),start.clone().addScaledVector(sourceNormal,.70),exit];
+  const lift=1.6+attempt*.45,exit=start.clone().addScaledVector(sourceNormal,lift);
+  const approach=arrivalFrame?arrivalFrame.tangent.clone().negate():normal;
+  const entry=landing.clone().addScaledVector(approach,1.8+attempt*.20);
+  const points=[start,start.clone().addScaledVector(sourceNormal,.25),start.clone().addScaledVector(sourceNormal,.70),exit];
   // Cross the actual gap between worlds instead of circling the destination on a distant arc.
   const bow=sourceNormal.clone().add(normal);if(bow.lengthSq()<.01)bow.set(0,1,0);bow.normalize();
   for(const t of [.20,.45,.70])points.push(exit.clone().lerp(entry,t).addScaledVector(bow,Math.sin(t*Math.PI)*(.25+attempt*.12)));
-  points.push(entry,landing.clone().addScaledVector(normal,.68),landing.clone().addScaledVector(normal,.20),landing);
+  points.push(entry,landing.clone().addScaledVector(approach,.68),landing.clone().addScaledVector(approach,.20),landing);
   curve=new T.CatmullRomCurve3(points,false,'centripetal');curve.arcLengthDivisions=1600;
   let valid=true,clear=Infinity;
   for(let j=0;j<=800;j++){const p=curve.getPointAt(j/800),gap=Math.min(...bodies.map(b=>p.distanceTo(b.center)-b.radius));clear=Math.min(clear,gap);if(gap<-.005){valid=false;break;}}
@@ -34,7 +37,7 @@ export function createJourneyPath({start,source,sourceNormal,sourceRadius,target
   const p=i/timeSteps,u=distanceAt(p),f=u*frameCount,index=Math.min(frameCount-1,Math.floor(f)),transport=frames[index].clone().slerp(frames[index+1],f-index);
   // Cruise follows the actual route; rotate back upright only for powered touchdown.
   const desired=launchQuaternion.clone().slerp(transport,ease((p-.16)/.20));
-  if(p>.76)desired.slerp(upright,ease((p-.76)/.18));
+  if(p>.76)desired.slerp(arrivalFrame?.quaternion??upright,ease((p-.76)/.18));
   previousQ.rotateTowards(desired,32/timeSteps);orientationFrames.push(previousQ.clone());
  }
  function sample(p){const u=distanceAt(p),position=curve.getPointAt(u),f=clamp(p,0,1)*timeSteps,index=Math.min(timeSteps-1,Math.floor(f)),quaternion=orientationFrames[index].clone().slerp(orientationFrames[index+1],f-index),direction=Y.clone().applyQuaternion(quaternion);return{position,direction,quaternion,u,followUp:startN,followFront:V(0,0,1).applyQuaternion(launchQuaternion),followRight:V(1,0,0).applyQuaternion(launchQuaternion),clearance:Math.min(position.distanceTo(source)-sourceRadius,position.distanceTo(target)-targetRadius)};}
