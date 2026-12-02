@@ -3,12 +3,32 @@ import * as T from './assets/three.module.js';
 const UP=new T.Vector3(0,1,0);
 const rotation=new T.Quaternion();
 
-export function stationSightline(center,direction,normal,up,distance,spheres,{upperPad=false}={}){
+function approachClearance(center,ray,distance,track,spheres){
+ const {near,points}=track;
+ let pathGap=Infinity,visibility=Infinity;
+ for(const body of spheres){
+  const relative=body.center.clone().sub(center);
+  if(relative.lengthSq()<1e-8)continue;
+  const nearest=T.MathUtils.clamp(relative.dot(ray),near,distance);
+  pathGap=Math.min(pathGap,relative.clone().addScaledVector(ray,-nearest).length()-body.radius);
+  for(const [point,push] of points){
+   const lens=center.clone().addScaledVector(ray,T.MathUtils.lerp(distance,near,push));
+   const line=point.clone().sub(lens),toBody=body.center.clone().sub(lens);
+   const depth=T.MathUtils.clamp(toBody.dot(line)/line.lengthSq(),0,1);
+   visibility=Math.min(visibility,toBody.addScaledVector(line,-depth).length()-body.radius);
+  }
+ }
+ return Math.min(0,pathGap-.30)*100+Math.min(0,visibility-.16)*76;
+}
+
+export function stationSightline(center,direction,normal,up,distance,spheres,{upperPad=false,track=null}={}){
  const across=new T.Vector3().crossVectors(up,direction).normalize();
  const targetRadius=spheres.find(body=>body.center.distanceToSquared(center)<1e-8)?.radius??0;
  const framing=Math.asin(Math.min(.95,targetRadius/distance));
  let best=direction,bestScore=-Infinity;
- for(const tilt of [0,.18,-.18,.37,-.37,.60,-.60])for(const swing of [0,.21,-.21,.43,-.43,.68,-.68,.91,-.91]){
+ const tilts=track?[0,.18,-.18,.37,-.37,.60,-.60,.78,-.78]:[0,.18,-.18,.37,-.37,.60,-.60];
+ const swings=track?[0,.21,-.21,.43,-.43,.68,-.68,.91,-.91,1.10,-1.10]:[0,.21,-.21,.43,-.43,.68,-.68,.91,-.91];
+ for(const tilt of tilts)for(const swing of swings){
   const ray=direction.clone().applyQuaternion(rotation.setFromAxisAngle(across,tilt))
    .applyQuaternion(rotation.setFromAxisAngle(up,swing));
   const position=center.clone().addScaledVector(ray,distance);
@@ -27,7 +47,8 @@ export function stationSightline(center,direction,normal,up,distance,spheres,{up
   const facing=ray.dot(normal),margin=Math.min(gap,.29);
   const padHeight=upperPad?normal.dot(up.clone().projectOnPlane(ray).normalize()):.32;
   const score=margin*28+Math.min(0,sight-.13)*14+Math.min(0,facing-.52)*20
-   +Math.min(0,padHeight-.32)*36-ray.angleTo(direction)-overlap*2.1;
+   +Math.min(0,padHeight-.32)*36-ray.angleTo(direction)-overlap*2.1
+   +(track?approachClearance(center,ray,distance,track,spheres):0);
   if(score>bestScore){best=ray;bestScore=score;}
  }
  return best;
