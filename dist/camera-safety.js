@@ -3,6 +3,13 @@ import * as T from './assets/three.module.js';
 const UP=new T.Vector3(0,1,0);
 const rotation=new T.Quaternion();
 
+export function sightlineClearance(position,point,{center,radius,surfaceRadius=radius}){
+ const ray=point.clone().sub(position),offset=center.clone().sub(position);
+ const depth=offset.dot(ray)/ray.lengthSq();
+ if(depth<=0||depth>=1)return Infinity;
+ return offset.addScaledVector(ray,-depth).length()-surfaceRadius;
+}
+
 function approachClearance(center,ray,distance,track,spheres){
  const {near,points}=track;
  let pathGap=Infinity,visibility=Infinity;

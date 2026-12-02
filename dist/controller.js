@@ -1,5 +1,5 @@
 import {createOpening} from './opening.js?v=22';
-import { createUniverse } from './universe.js?v=32';
+import { createUniverse } from './universe.js?v=33';
 import { modules, getModule, renderArchive, escapeHTML } from './modules.js?v=20';
 const $=selector=>document.querySelector(selector);
 let current='core',tabIndex=0,view='overview',lastTrigger=null,toastTimer,fileMeta=null;

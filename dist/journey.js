@@ -23,7 +23,7 @@ export function createJourneyPath({start,source,sourceNormal,sourceRadius,target
  // The radial margin grows away from touchdown; endpoints retain their exact pad contact.
  if(minClearance<.04){for(let pass=0;pass<3;pass++){const points=[];for(let i=0;i<=1800;i++){const p=curve.getPoint(i/1800),edge=Math.min(p.distanceTo(start),p.distanceTo(landing)),margin=.09+.30*ease(edge/1.25);for(const {center,radius:r} of bodies){const d=p.clone().sub(center),length=d.length();if(length<r+margin)p.copy(center).addScaledVector(length>1e-8?d.divideScalar(length):sourceNormal,r+margin);}points.push(p);}points[0].copy(start);points[points.length-1].copy(landing);curve=new T.CatmullRomCurve3(points,false,'centripetal');curve.arcLengthDivisions=3600;}
   minClearance=Infinity;for(let i=0;i<=2400;i++){const p=curve.getPoint(i/2400);minClearance=Math.min(minClearance,...bodies.map(b=>p.distanceTo(b.center)-b.radius));}}
- const total=curve.getLength(),duration=clamp(9.1+total*.09,9.8,12);
+ const total=curve.getLength(),duration=clamp(9.1+total*.09,9.8,12)+2.6;
  const startN=sourceNormal.clone(),endN=normal.clone(),firstLength=Math.min(.28,Math.max(.10,(2.3+selected*.45)/total)),lastLength=Math.max(firstLength+.15,1-(2.7+selected*.2)/total);
  // Monotone cubic time-to-distance interpolation: smooth speed at the handoffs.
  const insertionRate=arrivalFrame?arrivalFrame.speed*duration/total:0;
