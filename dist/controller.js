@@ -1,5 +1,5 @@
 import {createOpening} from './opening.js?v=22';
-import { createUniverse } from './universe.js?v=35';
+import { createUniverse } from './universe.js?v=36';
 import { modules, getModule, renderArchive, escapeHTML } from './modules.js?v=20';
 const $=selector=>document.querySelector(selector);
 const landingTarget=$('#landing-target');
@@ -75,7 +75,7 @@ $('#brand-home').addEventListener('click',returnHome);$('#return-orbit').addEven
 $('#zoom-in').addEventListener('click',()=>engine.zoom(-.7));$('#zoom-out').addEventListener('click',()=>engine.zoom(.7));$('#reset-view').addEventListener('click',()=>{engine.reset();toast('已回到初始星图。');});
 function motionButton(){const button=$('#motion-toggle');button.textContent=preferences.paused?'▷':'Ⅱ';button.setAttribute('aria-label',preferences.paused?'播放轨道动画':'暂停轨道动画');button.setAttribute('aria-pressed',String(preferences.paused));engine.setPaused(preferences.paused);}
 $('#motion-toggle').addEventListener('click',()=>{preferences.paused=!preferences.paused;motionButton();savePreferences();});
-function setTheme(theme){preferences.theme=theme;document.documentElement.dataset.theme=theme;$('#theme-toggle').setAttribute('aria-label',theme==='dark'?'切换浅色模式':'切换深色模式');document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#161a18':'#e8e5e1';engine.setTheme(theme);savePreferences();}
+function setTheme(theme){preferences.theme=theme;document.documentElement.dataset.theme=theme;$('#theme-toggle').setAttribute('aria-label',theme==='dark'?'切换浅色模式':'切换深色模式');document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#080c16':'#e8e5e1';engine.setTheme(theme);savePreferences();}
 $('#theme-toggle').addEventListener('click',()=>setTheme(preferences.theme==='dark'?'light':'dark'));setTheme(preferences.theme);motionButton();
 $('#glass-toggle').addEventListener('click',event=>{const button=event.currentTarget;const clear=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(clear));button.textContent=clear?'清晰玻璃':'磨砂玻璃';engine.setGlass(clear);});
 $('#assembly-toggle').addEventListener('click',event=>{const button=event.currentTarget;const exploded=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(exploded));button.textContent=exploded?'重组模型':'拆解模型';engine.setAssembly(exploded);});

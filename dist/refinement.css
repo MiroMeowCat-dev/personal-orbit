@@ -36,3 +36,36 @@ body.archive-opened #archive-panel:before{display:none}.archive-close{position:a
 @media(prefers-reduced-motion:reduce){#planet-hover-ring,.planet-label strong>span,#landing-target::after{transition:none}}
 body:is([data-view=station-orbit],[data-view=descent]) :is(.coordinate-grid,#interaction-hint,#location-code,.pill-divider){display:none}
 body:is([data-view=station-orbit],[data-view=descent]) .system-tools{visibility:hidden}
+
+#sky-credit{display:none}
+[data-theme=dark]:root{
+ --paper:#080c16;--ink:#ececf3;--muted:#b8c1d2;--line:#a9b6d944;
+ --panel:#151d2cec;--glass:#151e2e80;--glass-line:#a9b6d947;
+}
+[data-theme=dark] #experience .scene-surface{
+ background:radial-gradient(ellipse at 39% 35%,#151d31,#0a0f1d 57%,#04070e 100%)!important;
+}
+[data-theme=dark] .coordinate-grid{opacity:0}
+[data-theme=dark] #experience .scene-vignette{
+ box-shadow:inset 0 0 95px #02040b62!important;
+ background:linear-gradient(180deg,#02050cb3,transparent 23%,transparent 76%,#02050c88);
+}
+[data-theme=dark] :is(.system-header,.system-footer,.planet-label,.flight-ui,.surface-caption,.archive-browser,.planet-hops,.surface-instruments,.return-orbit){
+ text-shadow:0 1px 4px #02050e,0 0 15px #03050ef0;
+}
+[data-theme=dark] :is(.overview-register,.archive-browser){background:#101827ed!important}
+[data-theme=dark] .overview-register{box-shadow:0 14px 38px #02050e88}
+[data-theme=dark] .planet-label strong{text-shadow:0 1px 2px #03050e,0 0 5px #03050e,0 0 10px #03050e}
+[data-theme=dark] .location-pill .signal-dot{box-shadow:0 0 7px #efc6898a}
+[data-theme=dark] #sky-credit{
+ display:block;position:absolute;right:0;bottom:16px;color:#b8c1d2;
+ font:10px/1.4 var(--sans);text-decoration:underline;text-underline-offset:3px;
+}
+html[data-theme=dark] body.intro-active .scene-surface::after{background:#080c16}
+[data-theme=dark] .opening{color:var(--ink);--mark-paper:#080c16}
+[data-theme=dark] .opening :is(.opening-kicker,.opening-route,.opening-footer){color:var(--muted)}
+html[data-theme=dark] body.archive-opened{--read-paper:#101521;--read-ink:#ececf3;--read-muted:#abb7c9}
+html[data-theme=dark] body.archive-opened #experience .scene-surface{background:var(--read-paper)!important}
+[data-theme=dark] .archive-opened .brand-emblem{color:#ececf3;--mark-paper:#101521}
+[data-theme=dark] .archive-opened :is(.archive-close,.document-header,.document-tabs,.document-footer,.profile-links button,.record-stack,.social-item){border-color:#29364a}
+[data-theme=dark] .archive-opened .reader-pagination button:hover{background:#243148}

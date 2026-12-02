@@ -21,3 +21,5 @@ GitHub Pages 使用 GitHub Actions 发布 `dist/`。向 `main` 推送更新可�
 ## 素材来源
 
 Three.js 的许可证见 [THREE-LICENSE.txt](dist/assets/THREE-LICENSE.txt)。地球及月球素材的说明见 [model-sources.html](dist/assets/model-sources.html)。字体许可证位于 [dist/assets/fonts](dist/assets/fonts)。示例影像的来源在网站档案内标注。
+
+暗色模式全天球照片来自 [The Milky Way panorama](https://www.eso.org/public/images/eso0932a/)，署名 ESO/S. Brunier，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。站点将照片转为两个尺寸的 WebP，并在渲染时调色、旋转后映射至天球。
