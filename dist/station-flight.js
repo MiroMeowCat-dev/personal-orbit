@@ -9,8 +9,10 @@ const {clamp,lerp}=T.MathUtils;
 export const ORBIT_POWER={seaPower:.022,vacuumPower:.108};
 export const APPROACH_GATE=.82;
 
-export function stationOrbit(center,normal,scale,shipAltitude,radialGap=Math.max(.85,.47*scale)){
- const side=new T.Vector3().crossVectors(UP,normal).normalize();
+export function stationOrbit(center,normal,scale,shipAltitude,radialGap=Math.max(.85,.47*scale),pole=UP){
+ const side=new T.Vector3().crossVectors(pole,normal);
+ if(side.lengthSq()<.001)side.crossVectors(UP,normal);
+ side.normalize();
  const orbitNormal=new T.Vector3().crossVectors(normal,side).normalize();
  const radius=shipAltitude+radialGap;
  const speed=.72;

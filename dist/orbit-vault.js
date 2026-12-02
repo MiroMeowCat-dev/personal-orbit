@@ -2,7 +2,7 @@ import * as T from './assets/three.module.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),TAU=Math.PI*2,ease=x=>T.MathUtils.smootherstep(x,0,1);
 export function orbitVaultStage(progress){const p=T.MathUtils.clamp(progress,0,1);return{shell:ease(p/.40)*(1-ease((p-.64)/.36)),reveal:p*p*(3-2*p),inside:p>.001&&p<.999,ready:p===1,stage:p<.4?'lifting':p<.64?'elevator':'sealing'};}
 export function createOrbitVault(world,rack){
- const m=world.materials,interior=new T.Group();interior.name='layered-orbital-vault';world.shell.add(interior);const put=(g,geo,mat,p=V())=>{const o=new T.Mesh(geo,mat);o.position.copy(p);g.add(o);return o;},ring=(g,r,t,mat,y)=>{const o=put(g,new T.TorusGeometry(r,t,10,96),mat,V(0,y,0));o.rotation.x=Math.PI/2;return o;};
+ const m=world.materials,interior=new T.Group();interior.name='layered-orbital-vault';world.archiveFrame.add(interior);const put=(g,geo,mat,p=V())=>{const o=new T.Mesh(geo,mat);o.position.copy(p);g.add(o);return o;},ring=(g,r,t,mat,y)=>{const o=put(g,new T.TorusGeometry(r,t,10,96),mat,V(0,y,0));o.rotation.x=Math.PI/2;return o;};
  for(const [r,y,h] of [[.76,-.015,.13],[.62,-.21,.19],[.43,-.43,.17]]){
   put(interior,new T.CylinderGeometry(r,r,h,80,1,true),m.dark,V(0,y,0));ring(interior,r,.008,m.metal,y+h/2);ring(interior,r,.004,m.copper,y-h/2);
   for(let i=0;i<18;i++){const a=i/18*TAU,o=put(interior,new T.BoxGeometry(.015,h-.012,.027),i%3?m.metal:m.glow,V(Math.cos(a)*r,y,Math.sin(a)*r));o.rotation.y=-a;}

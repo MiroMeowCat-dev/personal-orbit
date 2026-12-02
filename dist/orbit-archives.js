@@ -12,7 +12,7 @@ export const firstArchivePage=category=>clamp(category,0,TOTAL/ROWS-1)*ROWS;
 export function archiveOrbitPoint(angle,reveal=1){
  const t=clamp(reveal,0,1),u=1-t,radius=T.MathUtils.lerp(.20,1.32,ease(t)),wave=.15*Math.sin(2*angle+.3)+.04*Math.sin(3*angle-.5);
  // One continuous lofted arc: upward and outward motion overlap, without three separate stops.
- const height=-.20*u*u*u+3*1.40*u*u*t+3*1.10*u*t*t+(wave-.035)*t*t*t;
+ const height=-.20*u*u*u+3*1.40*u*u*t+3*1.10*u*t*t+(wave-.26)*t*t*t;
  return V(Math.sin(angle)*radius,height,Math.cos(angle)*radius);
 }
 export function createOrbitArchiveRack(id,onSelect,onRetract){

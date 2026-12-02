@@ -6,7 +6,7 @@ import {addWorldSignature} from './world-signatures.js';
 import {spherePanel} from './planet-shell.js?v=26';
 import {createFloatingShell} from './floating-shell.js?v=26';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),TAU=Math.PI*2;
-export const WORLD_RADIUS=.92,HATCH_ANGLE=1.425;
+export const WORLD_RADIUS=.92,HATCH_ANGLE=1.30;
 export const SURFACE_NORMAL=V(.05,.79,.61).normalize();
 const colours={core:0x26393c,life:0xc0d5cf,ai:0x625478,lab:0xd5ded8,journey:0x638267,connect:0x416475};
 const mat=(color,metalness=.15,roughness=.43,extra={})=>new T.MeshPhysicalMaterial({color,metalness,roughness,clearcoat:.25,side:T.DoubleSide,...extra});
@@ -28,10 +28,10 @@ function paint(id){if(typeof document==='undefined')return null;const c=document
  if(['ai','lab','connect'].includes(id))for(let i=0;i<24;i++){const px=i*43;x.strokeStyle='#d7ddd020';x.lineWidth=1;x.strokeRect(px,120+(i%3)*36,36,210-(i%4)*24);for(let j=0;j<3;j++){x.fillStyle='#e8e5df3a';x.fillRect(px+8,138+(i%3)*36+j*11,13,2);}}
  const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;return texture;}
 export const DOCK_PRESS=.021;
-function launchPad(root,n,r,m,isCore){
+function launchPad(root,n,up,r,m,isCore){
  const pad=surfaceFrame(root,n,r),surface=new T.Group();
  pad.name='surface-launchpad';surface.name='landing-button';pad.add(surface);
- const facing=Y.clone().projectOnPlane(n).normalize().negate();
+ const facing=up.clone().projectOnPlane(n).normalize().negate();
  pad.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(n.clone().cross(facing),n,facing));
  const width=isCore?.187:.153;
  cylinder(pad,width,.052,m.metal,V(0,-.006,0));
@@ -62,10 +62,12 @@ export function createWorld(id,{ornaments=true}={}){
  const body=put(skin,spherePanel(radius,hatchAngle,Math.PI,0,TAU,64,128,.035,{smoothSkin:isCore}),bodyMaterial);body.name='continuous-world-shell';
  const hatch=createFloatingShell(skin,m,{radius,angle:hatchAngle,material:id==='lab'?m.white:bodyMaterial,smoothSkin:isCore});
  const site=new T.Group();site.name='surface-site';site.quaternion.copy(q);site.position.copy(SURFACE_NORMAL).multiplyScalar(radius);group.add(site);
- // Keep the switch clear of the moving rim. The core's switch sits on its centerline.
- const latitude=hatchAngle+.29,azimuth=-.46;
+ // The switch sits on the fixed shell, below the rim and on the front meridian.
+ const latitude=hatchAngle+.22,azimuth=-.46;
  const normal=isCore?CORE_DOCK_NORMAL.clone():V(Math.cos(azimuth)*Math.sin(latitude),Math.cos(latitude),Math.sin(azimuth)*Math.sin(latitude)).applyQuaternion(skinRotation);
- const dock=launchPad(group,normal,radius,m,isCore);
+ const dock=launchPad(group,normal,Y.clone().applyQuaternion(skinRotation),radius,m,isCore);
+ const localDock=normal.clone().applyQuaternion(skinRotation.clone().invert());
+ const archiveFrame=new T.Group();archiveFrame.name='archive-frame';archiveFrame.rotation.y=Math.atan2(localDock.x,localDock.z);skin.add(archiveFrame);
  const accents=new T.Group();accents.name='world-landmarks';group.add(accents);let signature=null,animate=()=>{};const transientDecorations=[];
  if(ornaments){if(isCore){
   addCoreSignature(accents,{radius,fixedShell:group,metal:m.metal,copper:m.copper});
@@ -92,7 +94,7 @@ export function createWorld(id,{ornaments=true}={}){
  }
  const transientMaterials=[];for(const root of transientDecorations){const copies=new Map();root.traverse(o=>{if(!o.material)return;const copy=m=>{if(!copies.has(m)){const c=m.clone();copies.set(m,c);transientMaterials.push({material:c,opacity:m.opacity,transparent:m.transparent,depthWrite:m.depthWrite});}return copies.get(m);};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);});}
  function setArchiveProgress(progress){const hidden=T.MathUtils.smootherstep(progress/.10,0,1),alpha=1-hidden;for(const root of transientDecorations)root.visible=alpha>.001;for(const e of transientMaterials){e.material.opacity=e.opacity*alpha;e.material.transparent=e.transparent||alpha<.999;e.material.depthWrite=e.depthWrite&&alpha>.98;}}
- return{id,group,site,shell,body,hatch,accents,signature,setArchiveProgress,radius:1.30,groundRadius:radius,cameraRadius:isCore?1.06:radius,landing:dock.point,landingNormal:dock.normal,dock,materials:m,surfaceRadiusAt:()=>radius,
+ return{id,group,site,shell,body,hatch,archiveFrame,accents,signature,setArchiveProgress,radius:1.30,groundRadius:radius,cameraRadius:isCore?1.06:radius,landing:dock.point,landingNormal:dock.normal,dock,materials:m,surfaceRadiusAt:()=>radius,
   update(t){animate(t);},setOpen(p){hatch.apply(p);},
   dispose(){disposed=true;const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[])ms.add(m);});gs.forEach(g=>g.dispose());ms.forEach(m=>{for(const key of ['map','roughnessMap','normalMap'])m[key]?.dispose();m.dispose();});}
  };

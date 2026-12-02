@@ -1,17 +1,17 @@
 import * as T from './assets/three.module.js';
 import {createStarship} from './starship.js?v=14';
 import {journeyActuation} from './ship-actuation.js?v=14';
-import {createWorld,DOCK_PRESS} from './worlds.js?v=31';
-import {archiveMetadata,createOrbitArchiveRack,firstArchivePage} from './orbit-archives.js?v=21';
-import {createOrbitVault} from './orbit-vault.js?v=27';
+import {createWorld,DOCK_PRESS} from './worlds.js?v=32';
+import {archiveMetadata,createOrbitArchiveRack,firstArchivePage} from './orbit-archives.js?v=32';
+import {createOrbitVault} from './orbit-vault.js?v=32';
 import {createIdentityEmblem,OPENING_ORB_RADIUS} from './identity.js?v=22';
 import {OPENING_TIMING,openingReveal} from './opening.js?v=22';
 import {orbitalElements,orbitalPosition,orbitalMean} from './orbits.js?v=19';
 import {setupStudio} from './studio.js';
 import {createJourneyPath,ease} from './journey.js?v=28';
-import {createJourneyCamera,createStationApproach,takeoffLead} from './journey-camera.js?v=31';
-import {APPROACH_GATE,ORBIT_POWER,stationOrbit} from './station-flight.js?v=31';
-import {stationSightline} from './camera-safety.js?v=31';
+import {createJourneyCamera,createStationApproach,takeoffLead} from './journey-camera.js?v=32';
+import {APPROACH_GATE,ORBIT_POWER,stationOrbit} from './station-flight.js?v=32';
+import {stationSightline} from './camera-safety.js?v=32';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),TAU=Math.PI*2;
 const clamp=T.MathUtils.clamp,smooth=x=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
 const LANDING_GUIDE_OPACITY=.24;
@@ -52,7 +52,7 @@ export function createUniverse(canvas,callbacks){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.003,180),studio=setupStudio(renderer,scene);studio.ambient.intensity=.62;studio.key.intensity=2.6;studio.rim.intensity=2.0;
  const sun=new T.PointLight(0xe9cf9e,4.5,26,1.3);sun.position.set(0,1.3,1.4);scene.add(sun);
  const archiveFog=new T.Fog(0xe8e5e1,1000,2000);scene.fog=archiveFog;
- const home=new T.Group();scene.add(home);const worlds=new Map(),racks=new Map(),portals=new Map(),orbits=new Map(),opacityBases=new WeakMap(),foregroundOccluders=new Set();
+ const home=new T.Group();scene.add(home);const worlds=new Map(),racks=new Map(),portals=new Map(),orbits=new Map(),opacityBases=new WeakMap(),foregroundFades=[];
  let state='overview',theme='light',mobile=innerWidth<=760,paused=false,clock=0,interactionClock=0,orbitClock=0,last=0,request,flight=null,active=null,returnTrip=null,zoom=1,focusId='core',dragging=false,moved=false,px=0,py=0,sx=0,sy=0,orbitYaw=0,orbitPitch=.68,readReady=false,introTime=0,pendingDeparture=null,reducedMotion=false;
  const emblem=createIdentityEmblem();scene.add(emblem.group);
  const look=V(),homePosition=V(),homeLook=V();
@@ -70,14 +70,24 @@ export function createUniverse(canvas,callbacks){
  const coreWorld=createWorld('core'),core={group:coreWorld.group};core.group.scale.setScalar(4.80);core.group.rotation.x=-.27;worlds.set('core',coreWorld);home.add(core.group);
  for(const id of ids.slice(1)){const world=createWorld(id);
   world.group.scale.setScalar(id==='life'?1.08:1.16);home.add(world.group);worlds.set(id,world);const g=new T.Group();home.add(g);const pts=[];for(let i=0;i<=256;i++)pts.push(orbitalPosition(id,0,i/256*TAU));const orbit=line(g,pts,({life:0x8ab8c7,ai:0xb5a5df,lab:0x8db7bb,journey:0x98b68b,connect:0xb3b6cb})[id],.30),trail=line(g,Array.from({length:49},()=>V()),id==='ai'?0xb6a3dc:0x8bbbc0,.65);orbits.set(id,{group:g,orbit,trail});}
- for(const id of ids){const rack=createOrbitArchiveRack(id,(index,meta)=>callbacks.onArchiveSelect?.(index,meta),()=>{readReady=false;callbacks.onArchiveRetract?.();});racks.set(id,rack);const world=worlds.get(id);world.shell.add(rack.group);rack.group.visible=false;const portal=createOrbitVault(world,rack);portals.set(id,portal);portal.hide();}
+ const satelliteFrames=new Map(ids.slice(1).map(id=>{
+  const q=worlds.get(id).archiveFrame.getWorldQuaternion(new T.Quaternion());
+  return[id,{up:Y.clone().applyQuaternion(q),front:V(0,0,1).applyQuaternion(q)}];
+ }));
+ for(const id of ids){const rack=createOrbitArchiveRack(id,(index,meta)=>callbacks.onArchiveSelect?.(index,meta),()=>{readReady=false;callbacks.onArchiveRetract?.();});racks.set(id,rack);const world=worlds.get(id);world.archiveFrame.add(rack.group);rack.group.visible=false;const portal=createOrbitVault(world,rack);portals.set(id,portal);portal.hide();}
  const corona=mesh(home,new T.TorusGeometry(1.92,.006,6,160),new T.MeshBasicMaterial({color:0xd6ba88,transparent:true,opacity:.35}));corona.rotation.x=Math.PI/2;const corona2=mesh(home,new T.TorusGeometry(2.10,.002,4,160),new T.MeshBasicMaterial({color:0x6c97a1,transparent:true,opacity:.25}));corona2.rotation.x=Math.PI/2;
  function fadeOrbitGuides(alpha){for(const {group} of orbits.values())fade(group,alpha);fade(corona,alpha);fade(corona2,alpha);}
  const openingOrbitPhase=orbitalElements.life.arg+orbitalElements.life.node+Math.PI/2;
  const openingOrbit=Array.from({length:257},(_,i)=>orbitalPosition('life',0,openingOrbitPhase-i/256*TAU));
  const openingScale=OPENING_ORB_RADIUS/(coreWorld.groundRadius*core.group.scale.x);
  const satelliteReveal={life:.36,ai:.55,lab:.62,journey:.67,connect:.72};
- function layout(){for(const id of ids.slice(1)){worlds.get(id).group.position.copy(orbitalPosition(id,orbitClock));const d=orbitalElements[id],mean=orbitalMean(id,orbitClock),pts=[];for(let i=0;i<=48;i++)pts.push(orbitalPosition(id,0,mean-.48+i/48*.48));orbits.get(id).trail.geometry.setFromPoints(pts);}}
+ function placeSatellite(id,position){
+  const group=worlds.get(id).group,{up,front}=satelliteFrames.get(id);
+  const outward=position.clone().projectOnPlane(up).normalize();
+  const heading=Math.atan2(front.clone().cross(outward).dot(up),front.dot(outward));
+  group.position.copy(position);group.quaternion.setFromAxisAngle(up,heading);
+ }
+ function layout(){for(const id of ids.slice(1)){placeSatellite(id,orbitalPosition(id,orbitClock));const mean=orbitalMean(id,orbitClock),pts=[];for(let i=0;i<=48;i++)pts.push(orbitalPosition(id,0,mean-.48+i/48*.48));orbits.get(id).trail.geometry.setFromPoints(pts);}}
  let fitKey='',fitDistance=24;
  function homeView(orientCore=true){const aspect=camera.aspect,pitch=mobile?.38+(orbitPitch-.68)*.35:orbitPitch,fwd=V(Math.sin(orbitYaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(orbitYaw)*Math.cos(pitch));homeLook.set(0,.2,0);const key=[aspect,pitch,orbitYaw,mobile,Math.floor(orbitClock/2)].join(':');if(key!==fitKey){fitKey=key;const right=V().crossVectors(mobile?V(1,0,0):Y,fwd).normalize(),up=V().crossVectors(fwd,right).normalize(),tan=Math.tan(T.MathUtils.degToRad(22));let required=mobile?34:21;for(const id of ids.slice(1)){const p=worlds.get(id).group.position.clone().sub(homeLook),r=worlds.get(id).radius*worlds.get(id).group.scale.x,depth=p.dot(fwd);required=Math.max(required,depth+(Math.abs(p.dot(right))+r+.3)/(tan*aspect*.88),depth+(Math.abs(p.dot(up))+r+.8)/(tan*.76));}fitDistance=required;}const dist=fitDistance*zoom;homePosition.copy(fwd).multiplyScalar(dist).add(homeLook);if(!orientCore)return;if(mobile){core.group.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(homePosition,homeLook,V(1,0,0)));core.group.rotateX(-.10);}else core.group.rotation.set(-.27,0,0);}
  function labels(){
@@ -98,33 +108,30 @@ export function createUniverse(canvas,callbacks){
  function exhaustGround(anchor,normal,progress,landing=false){vapor.visible=progress>0&&progress<1;if(!vapor.visible)return;vapor.position.copy(anchor);vapor.quaternion.setFromUnitVectors(Y,normal);for(let i=0;i<puffs.length;i++){const a=i*2.39996,r=.015+(progress*((i%5)*.013+.06)),o=puffs[i];o.position.set(Math.cos(a)*r,.003+Math.sin(progress*Math.PI)*.012,Math.sin(a)*r);o.scale.setScalar(.009+Math.sin(progress*Math.PI)*(.025+(i%4)*.005));o.material.opacity=(landing?.10:.13)*Math.sin(progress*Math.PI);}}
  function basis(world){world.group.updateWorldMatrix(true,true);const site=world.site.getWorldPosition(V()),q=world.site.getWorldQuaternion(new T.Quaternion()),normal=Y.clone().applyQuaternion(q),right=V(1,0,0).applyQuaternion(q),front=V(0,0,1).applyQuaternion(q),scale=world.group.getWorldScale(V()).x;return{normal,site,right,front,scale};}
  function cameraSpheres(){return Array.from(worlds.values(),w=>({center:w.group.getWorldPosition(V()),radius:cameraBounds[w.id]*w.group.getWorldScale(V()).x}));}
- function landingPose(inOrbit=false){
-  const key=inOrbit?'orbit':'ground',previous=active.views[key];
+ function landingPose(inOrbit=false,subject=active,orbit=flight?.orbit,spheres=flight?.spheres){
+  const key=inOrbit?'orbit':'ground',previous=subject.views[key];
   if(previous?.aspect===camera.aspect)return previous.pose;
-  const group=active.world.group,center=group.getWorldPosition(V()),scale=group.getWorldScale(V()).x,isCore=active.id==='core';
-  const orientation=isCore?group.getWorldQuaternion(new T.Quaternion()):null;
-  const centerlineNormal=isCore?V(1,0,0).applyQuaternion(orientation):null;
-  const up=mobile&&isCore?Y.clone().applyQuaternion(orientation):Y.clone();
-  const direction=active.normal.clone().addScaledVector(up,isCore?-.32:-.43);
-  if(!isCore)direction.addScaledVector(V().crossVectors(up,active.normal).normalize(),-.17);
-  direction.normalize();
+  const group=subject.world.group,center=group.getWorldPosition(V()),scale=group.getWorldScale(V()).x,isCore=subject.id==='core';
+  const up=subject.frame.up;
+  const direction=subject.frame.front.clone().addScaledVector(up,isCore?-.38:-.30).normalize();
   const fitDistance=(extent,width)=>Math.max(extent*2.76,extent/(Math.tan(T.MathUtils.degToRad(22))*camera.aspect*width));
-  const groundDistance=fitDistance(scale*1.27,.88);
-  const extent=inOrbit?flight.orbit.radius+(mobile?.20:.35):scale*1.27;
-  const distance=inOrbit?fitDistance(extent,mobile?.92:.88):groundDistance;
+  const distanceScale=subject.distanceScale??1;
+  const groundDistance=fitDistance(scale*1.27,.88)*distanceScale;
+  const extent=inOrbit?orbit.radius+(mobile?.20:.35):scale*1.27;
+  const distance=inOrbit?fitDistance(extent,mobile?.92:.88)*distanceScale:groundDistance;
   let track=null;
   if(inOrbit){
-   const approach=flight.orbit.descent(-APPROACH_GATE);
+   const approach=orbit.descent(-APPROACH_GATE);
    const points=Array.from({length:21},(_,i)=>{
     const sample=approach.sample(approach.duration*i/20);
     return[sample.position,descentPush(sample.approach)];
    });
    track={near:groundDistance*.89,points};
   }
-  const clear=stationSightline(center,direction,active.normal,up,distance,flight?.spheres??cameraSpheres(),{upperPad:true,track,centerlineNormal});
+  const clear=stationSightline(center,direction,subject.normal,up,distance,spheres??cameraSpheres(),{upperPad:true,track,centeredPad:true});
   const pose={position:center.clone().addScaledVector(clear,distance),look:center,up,
-   touchdown:inOrbit?center.clone().addScaledVector(clear,track.near):null};
-  active.views[key]={aspect:camera.aspect,pose};
+   touchdown:inOrbit?center.clone().addScaledVector(clear,track.near):null,track};
+  subject.views[key]={aspect:camera.aspect,pose};
   return pose;
  }
  function descentPose(progress){
@@ -140,22 +147,69 @@ export function createUniverse(canvas,callbacks){
  function closePose(fileState){if(active.rack.orbit){const s=active.world.group.getWorldScale(V()).x,offset=fileState.right.clone().multiplyScalar(mobile?0:.34*s).addScaledVector(fileState.up,mobile?-.44*s:0),target=fileState.focus.clone().add(offset);return{position:target.clone().addScaledVector(fileState.normal,(mobile?2.1:1.25)*s).addScaledVector(fileState.up,.035*s),look:target,up:fileState.up};}const b=basis(active.world),s=b.scale,focus=fileState.focus,side=mobile?0:.075*camera.aspect;return{position:focus.clone().addScaledVector(b.front,(mobile?.56:.46)*s).addScaledVector(b.normal,.12*s).addScaledVector(b.right,side*s),look:focus.clone().addScaledVector(b.right,side*s).addScaledVector(b.normal,(mobile?-.10:0)*s),up:b.normal};}
  function makePose(p,fov=44){return{position:p.position,focus:p.look?.clone(),quaternion:new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(p.position,p.look,p.up||Y)),fov};}
  function applyPose(p){camera.near=state==='intro'?.08:state==='flight'?.003:.04;camera.position.copy(p.position);camera.quaternion.copy(p.quaternion);camera.fov=p.fov;camera.updateProjectionMatrix();look.copy(V(0,0,-1).applyQuaternion(p.quaternion).multiplyScalar(.7).add(p.position));}
- function visit(id,showRack=true){const world=worlds.get(id);scene.attach(world.group);world.group.updateWorldMatrix(true,true);const normal=world.landingNormal.clone().transformDirection(world.group.matrixWorld),landing=world.landing.clone().applyMatrix4(world.group.matrixWorld).addScaledVector(normal,ROCKET_FOOT);const a={id,world,rack:racks.get(id),portal:portals.get(id),expansion:0,expandTarget:0,landing,normal,views:{}};a.portal.reset();if(showRack){a.rack.select(0);}else a.portal.hide();return a;}
- function stash(a){if(!a)return;a.rack.closeFile();a.portal.reset();a.portal.hide();a.world.dock.set();fade(a.world.group,1);home.attach(a.world.group);}
+ function visit(id,showRack=true){
+  const world=worlds.get(id);scene.attach(world.group);world.group.updateWorldMatrix(true,true);
+  const normal=world.landingNormal.clone().transformDirection(world.group.matrixWorld);
+  const landing=world.landing.clone().applyMatrix4(world.group.matrixWorld).addScaledVector(normal,ROCKET_FOOT);
+  const facing=world.archiveFrame.getWorldQuaternion(new T.Quaternion());
+  const frame={up:Y.clone().applyQuaternion(facing),front:V(0,0,1).applyQuaternion(facing)};
+  const a={id,world,rack:racks.get(id),portal:portals.get(id),expansion:0,expandTarget:0,landing,normal,frame,views:{}};
+  a.portal.reset();
+  if(showRack)a.rack.select(0);else a.portal.hide();
+  return a;
+ }
+ function stash(a){if(!a)return;a.rack.closeFile();a.portal.reset();a.portal.hide();a.world.dock.set();fade(a.world.group,1);home.attach(a.world.group);if(a.heading)a.world.group.quaternion.copy(a.heading.start);}
+ function planStation(destination,center,scale,spheres){
+  const nearby=spheres.filter(body=>body.center.distanceToSquared(center)>.001);
+  const orbitGap=destination.id==='core'?.25*scale:Math.max(.85,.47*scale);
+  let best=null,bestGap=-Infinity;
+  // Search alternate headings and a tighter parking orbit while keeping the pad on the meridian.
+  const closest=nearby.reduce((nearest,body)=>body.center.distanceTo(center)-body.radius<
+   nearest.center.distanceTo(center)-nearest.radius?body:nearest);
+  const awayFromNeighbor=closest.center.clone().sub(center).normalize();
+  const headings=[0,.24,-.24,.47,-.47,.73,-.73,1.04,-1.04,1.40,-1.40,1.88,-1.88,2.50,-2.50,Math.PI];
+  search:for(const pole of [undefined,awayFromNeighbor])for(const distanceScale of [1,.85,1.18])for(const gapScale of [1,.82,.66])for(const yaw of headings){
+   const rotation=new T.Quaternion().setFromAxisAngle(destination.frame.up,yaw);
+   const normal=destination.normal.clone().applyQuaternion(rotation);
+   const landing=destination.landing.clone().sub(center).applyQuaternion(rotation).add(center);
+   const frame={up:destination.frame.up,front:destination.frame.front.clone().applyQuaternion(rotation)};
+   const subject={...destination,normal,landing,frame,distanceScale,views:{}};
+   const orbit=stationOrbit(center,normal,scale,center.distanceTo(landing),orbitGap*gapScale,pole);
+   const pose=landingPose(true,subject,orbit,spheres);
+   const rail=pose.touchdown.clone().sub(pose.position);
+   let gap=Infinity;
+   for(const body of nearby){
+    const offset=body.center.clone().sub(pose.position);
+    const t=clamp(offset.dot(rail)/rail.lengthSq(),0,1);
+    gap=Math.min(gap,offset.addScaledVector(rail,-t).length()-body.radius);
+    const relative=body.center.clone().sub(center);
+    const inPlane=Math.hypot(relative.dot(normal),relative.dot(orbit.side));
+    const offPlane=Math.sqrt(Math.max(0,relative.lengthSq()-inPlane*inPlane));
+    gap=Math.min(gap,Math.hypot(inPlane-orbit.radius,offPlane)-body.radius);
+    for(const [point] of pose.track.points)gap=Math.min(gap,point.distanceTo(body.center)-body.radius);
+   }
+   if(gap>bestGap){bestGap=gap;best={yaw,rotation,subject,orbit};}
+   if(gap>.24)break search;
+  }
+  if(best.yaw){
+   const start=destination.world.group.quaternion.clone();
+   destination.heading={start,end:start.clone().premultiply(best.rotation)};
+  }
+  const {normal,landing,frame,distanceScale,views}=best.subject;
+  Object.assign(destination,{normal,landing,frame,distanceScale,views});
+  return best.orbit;
+ }
  function begin(id,{reduced=false,intent='visit'}={}){
   if(!['overview','terminal'].includes(state))return;const originState=state,origin=state==='terminal'?active:visit('core',false);if(origin.id===id&&originState==='terminal')return;
   if(originState==='overview')layout();const initial={position:camera.position.clone(),quaternion:camera.quaternion.clone(),fov:camera.fov},simple=originState==='overview'&&id==='core';
   active=simple?origin:visit(id,true);if(simple){active.portal.reset();}const destination=active,target=destination.world.group.getWorldPosition(V()),source=origin.world.group.getWorldPosition(V());
   const originQuaternion=originState==='terminal'?rocket.quaternion.clone():new T.Quaternion().setFromUnitVectors(Y,origin.normal);
-  const scale=destination.world.group.getWorldScale(V()).x;
-  // Keep the core's ring inside the paths of its nearest satellites.
-  const orbitGap=id==='core'?.25*scale:undefined;
-  const orbit=intent==='overview'?null:stationOrbit(target,destination.normal,scale,target.distanceTo(destination.landing),orbitGap);
+  const scale=destination.world.group.getWorldScale(V()).x,spheres=cameraSpheres();
+  const orbit=intent==='overview'?null:planStation(destination,target,scale,spheres);
   const arrivalAngle=TAU-.96,arrivalFrame=orbit?.frame(arrivalAngle),endpoint=arrivalFrame?.position??destination.landing;
   if(arrivalFrame)arrivalFrame.speed=orbit.radius*orbit.speed;
   const obstacles=ids.filter(key=>key!==origin.id&&key!==id).map(key=>{const w=worlds.get(key),center=w.group.getWorldPosition(V()),scale=w.group.getWorldScale(V()).x,allowed=Math.min(center.distanceTo(origin.landing),center.distanceTo(endpoint))-.12;return{center,radius:Math.max(w.groundRadius*scale,Math.min((w.cameraRadius||w.groundRadius)*scale+1.05,allowed))};});
   const path=simple?null:createJourneyPath({obstacles,initialQuaternion:originQuaternion,start:origin.landing,source,sourceNormal:origin.normal,sourceRadius:origin.world.groundRadius*origin.world.group.getWorldScale(V()).x,target,landing:endpoint,normal:arrivalFrame?.radial??destination.normal,targetRadius:destination.world.groundRadius*destination.world.group.getWorldScale(V()).x,arrivalFrame});
-  const spheres=cameraSpheres();
   const lead=simple?0:takeoffLead(source,origin.normal,initial),duration=simple?2.8:path.duration;
   const sourceRadius=origin.world.groundRadius*origin.world.group.getWorldScale(V()).x;
   flight={id,intent,origin,destination,originState,simple,originQuaternion,initial,path,source,sourceRadius,target,spheres,orbit,arrivalAngle,
@@ -197,6 +251,7 @@ export function createUniverse(canvas,callbacks){
  function arrive(){
   if(state!=='flight'||!flight)return;
   if(!flight.orbit){finishArrival();return;}
+  if(active.heading)active.world.group.quaternion.copy(active.heading.end);
   state='station-orbit';flight.angle=flight.arrivalAngle;flight.dockedAt=interactionClock;
   rocket.visible=true;vapor.visible=false;callbacks.onOrbit?.(active.id);updateStation(0);
  }
@@ -243,6 +298,10 @@ export function createUniverse(canvas,callbacks){
   const f=flight,elapsed=(performance.now()-f.started)/1000;
   if(!f.camera||f.aspect!==camera.aspect)prepareFlightCamera();
   const p=clamp((elapsed-f.lead)/f.duration,0,1);
+  if(active.heading){
+   const heading=active.heading,turn=ease(f.simple?elapsed/f.duration:p/.61);
+   active.world.group.quaternion.slerpQuaternions(heading.start,heading.end,turn);
+  }
   let phase='core';
   if(f.simple)applyPose(f.camera.sample(elapsed));
   else{
@@ -267,26 +326,33 @@ export function createUniverse(canvas,callbacks){
  function returnHome({reduced=false}={}){if(state!=='terminal')return;if(active.expansion>0||active.rack.progress>0){pendingDeparture=()=>returnHome({reduced});collapsePlanet();return;}if(active.id==='core'){if(reduced){finishHome();return;}active.rack.closeFile();startReturn();return;}begin('core',{reduced,intent:'overview'});}
  function archivePose(){const b=basis(active.world),s=b.scale;if(active.rack.orbit){
   const station=landingPose(),center=active.world.group.getWorldPosition(V());
-  const outward=station.position.clone().sub(center).normalize().addScaledVector(b.normal,.45).normalize();
+  const outward=station.position.clone().sub(center).normalize().addScaledVector(station.up,.10).normalize();
   const distance=(mobile?Math.max(6.4,1.72/(Math.tan(T.MathUtils.degToRad(20))*camera.aspect)):4.65)*s;
-  return{position:center.clone().addScaledVector(outward,distance),look:center.clone().addScaledVector(b.normal,(.10+.29*active.world.hatch.progress)*s),up:station.up};
+  return{position:center.clone().addScaledVector(outward,distance),look:center.clone().addScaledVector(station.up,(.10+.29*active.world.hatch.progress)*s),up:station.up};
  }const center=b.site.clone().addScaledVector(b.normal,.13*s);return{position:center.clone().addScaledVector(b.front,(mobile?1.05:.39)*s).addScaledVector(b.normal,(mobile?.48:.28)*s).addScaledVector(b.right,(mobile?.09:.40)*s),look:center,up:b.normal};}
  function expandPlanet(){if(state!=='terminal'||active.expandTarget===1)return;active.expandTarget=1;callbacks.onUnfoldStart?.(true);}
  function collapsePlanet(){if(state!=='terminal')return;active.rack.closeFile();readReady=false;active.expandTarget=0;callbacks.onUnfoldStart?.(false);}
- function clearCoreForeground(opacity){
-  const toCore=core.group.getWorldPosition(V()).sub(camera.position),distance=toCore.length(),direction=toCore.normalize();
-  const radius=coreWorld.groundRadius*core.group.getWorldScale(V()).x;
-  for(const id of ids.slice(1)){
-   const world=worlds.get(id),toWorld=world.group.getWorldPosition(V()).sub(camera.position),depth=toWorld.dot(direction);
-   if(depth<=0||depth>=distance)continue;
-   const silhouette=radius*depth/distance,worldRadius=world.groundRadius*world.group.getWorldScale(V()).x;
-   const clearance=toWorld.addScaledVector(direction,-depth).length()-worldRadius;
-   const visibility=T.MathUtils.smoothstep(clearance,silhouette*.92,silhouette*1.12);
-   if(visibility<.025)foregroundOccluders.add(world.group);
-   else if(visibility<1)fade(world.group,Math.max(.002,opacity*visibility));
+ function clearArrivalForeground(opacity,strength=1){
+  const center=active.world.group.getWorldPosition(V());
+  const sightlines=[center,active.landing,rocket.position].map(point=>point.clone().sub(camera.position));
+  for(const world of worlds.values()){
+   if(world===active.world||!world.group.visible)continue;
+   const radius=(world.groundRadius+.07)*world.group.getWorldScale(V()).x;
+   const offset=world.group.getWorldPosition(V()).sub(camera.position);
+   let gap=Infinity;
+   for(const ray of sightlines){
+    const depth=offset.dot(ray)/ray.lengthSq();
+    if(depth>0&&depth<1)gap=Math.min(gap,offset.clone().addScaledVector(ray,-depth).length()-radius);
+   }
+   const visibility=T.MathUtils.smoothstep(gap,.03,.37);
+   if(visibility<1){
+    const base=world.group.parent===home?opacity:1;
+    fade(world.group,base*T.MathUtils.lerp(1,visibility,strength));
+    foregroundFades.push([world.group,base]);
+   }
   }
  }
- function updateTerminal(dt){const a=active,r=a.rack,previous=a.expansion;if(a.expandTarget===1||r.progress<.02)a.expansion+=reducedMotion?a.expandTarget-a.expansion:clamp(a.expandTarget-a.expansion,-dt/1.6,dt/3.2);const stage=active.rack.orbit?(a.expansion<.24?'lifting':a.expansion<.82?'elevator':'sealing'):(a.expansion<.30?'lifting':a.expansion<.66?'sliding':'elevator'),stageKey=stage+':'+a.expandTarget;if(a.mechanismStage!==stageKey){a.mechanismStage=stageKey;callbacks.onMechanismStage?.({stage,opening:a.expandTarget===1});}a.portal.apply(a.expansion,clock);r.setMotion?.(!paused&&!reducedMotion);const s=r.update(reducedMotion?3:dt,interactionClock),landing=terminalLandingPose(),inside=makePose(archivePose(),40),u=a.rack.orbit?ease(a.expansion/.46):ease((a.expansion-.50)/.50),base={position:landing.position.clone().lerp(inside.position,u),quaternion:landing.quaternion.clone().slerp(inside.quaternion,u),fov:T.MathUtils.lerp(44,40,u)},close=makePose(closePose(s),mobile?44:36),mix=s.cameraMix;applyPose({position:base.position.clone().lerp(close.position,mix),quaternion:base.quaternion.clone().slerp(close.quaternion,mix),fov:T.MathUtils.lerp(base.fov,close.fov,mix)});sky.material.opacity=(theme==='dark'?.78:.15)*(1-.93*mix);haze.material.opacity=(theme==='dark'?.8:.10)*(1-mix);rocket.visible=true;const homeOpacity=1-ease(a.expansion/.65);fade(home,homeOpacity);if(a.touchdownView)fadeOrbitGuides(LANDING_GUIDE_OPACITY*homeOpacity);if(mobile&&a.id==='core'&&homeOpacity>0)clearCoreForeground(homeOpacity);
+ function updateTerminal(dt){const a=active,r=a.rack,previous=a.expansion;if(a.expandTarget===1||r.progress<.02)a.expansion+=reducedMotion?a.expandTarget-a.expansion:clamp(a.expandTarget-a.expansion,-dt/1.6,dt/3.2);const stage=active.rack.orbit?(a.expansion<.24?'lifting':a.expansion<.82?'elevator':'sealing'):(a.expansion<.30?'lifting':a.expansion<.66?'sliding':'elevator'),stageKey=stage+':'+a.expandTarget;if(a.mechanismStage!==stageKey){a.mechanismStage=stageKey;callbacks.onMechanismStage?.({stage,opening:a.expandTarget===1});}a.portal.apply(a.expansion,clock);r.setMotion?.(!paused&&!reducedMotion);const s=r.update(reducedMotion?3:dt,interactionClock),landing=terminalLandingPose(),inside=makePose(archivePose(),40),u=a.rack.orbit?ease(a.expansion/.46):ease((a.expansion-.50)/.50),base={position:landing.position.clone().lerp(inside.position,u),quaternion:landing.quaternion.clone().slerp(inside.quaternion,u),fov:T.MathUtils.lerp(44,40,u)},close=makePose(closePose(s),mobile?44:36),mix=s.cameraMix;applyPose({position:base.position.clone().lerp(close.position,mix),quaternion:base.quaternion.clone().slerp(close.quaternion,mix),fov:T.MathUtils.lerp(base.fov,close.fov,mix)});sky.material.opacity=(theme==='dark'?.78:.15)*(1-.93*mix);haze.material.opacity=(theme==='dark'?.8:.10)*(1-mix);rocket.visible=true;const homeOpacity=1-ease(a.expansion/.65);fade(home,homeOpacity);if(a.touchdownView)fadeOrbitGuides(LANDING_GUIDE_OPACITY*homeOpacity);
   if(previous<1&&a.expansion===1)callbacks.onArchiveReady?.();if(previous>0&&a.expansion===0){callbacks.onPlanetRestored?.();if(pendingDeparture){const next=pendingDeparture;pendingDeparture=null;next();return;}}
   if(s.ready&&r.open&&!readReady){readReady=true;callbacks.onArchiveOpen?.(r.selected,r.meta);}if(!r.open)readReady=false;
  }
@@ -343,7 +409,7 @@ export function createUniverse(canvas,callbacks){
   });
 
   const lifeArrival=ease((progress-.18)/.70);
-  worlds.get('life').group.position.copy(orbitalPosition('life',orbitClock,orbitalMean('life',orbitClock)-(1-lifeArrival)));
+  placeSatellite('life',orbitalPosition('life',orbitClock,orbitalMean('life',orbitClock)-(1-lifeArrival)));
   revealSatellites(progress,orbitHandover);
   if(progress>=.95)parkAtCore();
   sky.material.opacity=(theme==='dark'?.78:.15)*pull;
@@ -358,17 +424,34 @@ export function createUniverse(canvas,callbacks){
  }
  function frame(t){const dt=Math.min((t-last)/1000,.12);last=t;interactionClock+=dt;if(!paused)clock+=dt;if(state==='overview'){if(!paused){orbitClock+=dt;layout();}homeView();const desired=makePose({position:homePosition,look:homeLook,up:mobile?V(1,0,0):Y});camera.position.lerp(desired.position,Math.min(dt*5,1));camera.quaternion.slerp(desired.quaternion,Math.min(dt*5,1));camera.fov=44;camera.updateProjectionMatrix();labels();parkAtCore();sky.material.opacity=theme==='dark'?.78:.15;haze.material.opacity=theme==='dark'?.8:.10;}else if(state==='intro')updateIntro();else if(state==='flight')updateFlight(dt);else if(state==='station-orbit'||state==='descent')updateStation(dt);else if(state==='terminal')updateTerminal(dt);else if(state==='return'){const elapsed=(performance.now()-returnTrip.started)/1000,p=clamp(elapsed/returnTrip.rail.duration,0,1);applyPose(returnTrip.rail.sample(elapsed));sky.material.opacity=theme==='dark'?.78:.15;haze.material.opacity=theme==='dark'?.8:.10;rocket.visible=p<.65;ship.update(clock,0,true,{gear:1,phase:'parked'});if(p>=1)finishHome();}
   for(const world of worlds.values())world.update?.(clock);if(state==='terminal'){active.portal.apply(active.expansion,clock);if(active.expansion>.05&&!active.rack.orbit){const sc=active.world.group.getWorldScale(V()).x,u=ease((active.expansion-.50)/.50);archiveFog.color.setHex(theme==='dark'?0x1a2420:0xe8e5e1);archiveFog.near=T.MathUtils.lerp(15,.82,u)*sc;archiveFog.far=T.MathUtils.lerp(30,1.13,u)*sc;}else{archiveFog.near=1000;archiveFog.far=2000;}}else{archiveFog.near=1000;archiveFog.far=2000;}
-  for(const group of foregroundOccluders)group.visible=false;
+  if(state==='station-orbit'||state==='descent')clearArrivalForeground(1);
+  else if(state==='terminal'&&active.expansion<.65)clearArrivalForeground(1-ease(active.expansion/.65));
+  else if(state==='flight'&&flight.orbit){
+   const time=(performance.now()-flight.started)/1000;
+   const progress=(time-flight.lead)/flight.duration;
+   if(progress>.82)clearArrivalForeground(1,ease((progress-.82)/.18));
+  }
   renderer.render(scene,camera);
-  for(const group of foregroundOccluders)group.visible=true;
-  foregroundOccluders.clear();
+  for(const [group,opacity] of foregroundFades)fade(group,opacity);
+  foregroundFades.length=0;
   request=requestAnimationFrame(frame);}
  function resize(){mobile=innerWidth<=760;renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);camera.aspect=canvas.clientWidth/canvas.clientHeight;camera.updateProjectionMatrix();if(state==='overview'){homeView();applyPose(makePose({position:homePosition,look:homeLook,up:mobile?V(1,0,0):Y}));labels();}else if(state==='terminal')updateTerminal(0);}
  const ray=new T.Raycaster();let dragPoint=null,dragTime=0;
  function setRay(e){const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);}
  function hit(e,objects){setRay(e);return ray.intersectObjects(objects,true);}
  function pageHit(e){const h=hit(e,active.rack.hits);if(!h.length)return null;if(active.rack.orbit){const shell=hit(e,[active.world.body,active.world.hatch.lid]);if(shell[0]&&shell[0].distance<h[0].distance-.001)return null;}if(h[0].object.userData.archiveBatch)return h[0].instanceId;let o=h[0].object;while(o&&o.userData.archivePage===undefined)o=o.parent;return o?.userData.archivePage??null;}
- function fieldPoint(e){setRay(e);const b=basis(active.world),plane=new T.Plane().setFromNormalAndCoplanarPoint(b.normal,b.site.clone().addScaledVector(b.normal,.13*b.scale)),point=ray.ray.intersectPlane(plane,V());return point?active.world.site.worldToLocal(point):null;}
+ function fieldPoint(e){
+  setRay(e);
+  if(active.rack.orbit){
+   const frame=active.world.archiveFrame,center=frame.getWorldPosition(V());
+   const plane=new T.Plane().setFromNormalAndCoplanarPoint(active.frame.up,center);
+   const point=ray.ray.intersectPlane(plane,V());
+   return point?frame.worldToLocal(point):null;
+  }
+  const b=basis(active.world),plane=new T.Plane().setFromNormalAndCoplanarPoint(b.normal,b.site.clone().addScaledVector(b.normal,.13*b.scale));
+  const point=ray.ray.intersectPlane(plane,V());
+  return point?active.world.site.worldToLocal(point):null;
+ }
  canvas.addEventListener('pointerdown',e=>{if(!['overview','terminal'].includes(state))return;dragging=true;moved=false;px=sx=e.clientX;py=sy=e.clientY;canvas.setPointerCapture(e.pointerId);dragPoint=state==='terminal'?fieldPoint(e):null;dragTime=performance.now();});
  canvas.addEventListener('pointermove',e=>{if(dragging){const dx=e.clientX-px,dy=e.clientY-py;if(Math.hypot(e.clientX-sx,e.clientY-sy)>7)moved=true;if(state==='overview'){orbitYaw+=dx*.003;orbitPitch=clamp(orbitPitch+dy*.002,.30,1.0);}else if(active.rack.open)active.rack.rotate(dx*.010);else if(active.expansion===1&&moved){const next=fieldPoint(e),now=performance.now();if(next&&dragPoint)active.rack.panBy(next.x-dragPoint.x,next.z-dragPoint.z,(now-dragTime)/1000);dragPoint=next;dragTime=now;}px=e.clientX;py=e.clientY;return;}
   if(state==='terminal'&&active.expansion===1){const page=pageHit(e);if(page!==null)active.rack.hoverPage(page);else{const p=fieldPoint(e);if(p)active.rack.hoverAt(p.x,p.z);else active.rack.hoverPage(null);}}else if(state==='overview'){const hits=hit(e,ids.map(id=>worlds.get(id).group));if(hits.length){let o=hits[0].object;while(o&&!o.userData.id)o=o.parent;if(o)setFocus(o.userData.id);}}});
