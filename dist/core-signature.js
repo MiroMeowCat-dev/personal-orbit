@@ -3,13 +3,16 @@ import * as T from './assets/three.module.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const UP=V(0,1,0),FRONT=V(0,0,1),TAU=Math.PI*2;
 export const CORE_HULL_AXIS=V(0,.915,-.403).normalize();
-const CORE_BELT_AXIS=V(0,.994,-.105).normalize();
+const CORE_TRIM_AXIS=V(0,.988,-.151).normalize();
 export const CORE_HULL_CUT=1.255;
+const dockLatitude=CORE_HULL_CUT+.34;
+export const CORE_DOCK_NORMAL=V(0,Math.cos(dockLatitude),Math.sin(dockLatitude))
+ .applyQuaternion(new T.Quaternion().setFromUnitVectors(UP,CORE_HULL_AXIS));
 
 export function createCoreShellMaterial(shellRotation){
  const width=1024,height=512,pixels=new Uint8Array(width*height*4);
- const crown=V(-.28,.957,-.073).normalize().applyQuaternion(shellRotation.clone().invert());
- const edge=Math.cos(1.07),ivory=[223,209,192],sage=[136,142,119];
+ const crown=CORE_TRIM_AXIS.clone().applyQuaternion(shellRotation.clone().invert());
+ const edge=Math.cos(1.045),ivory=[223,209,192],sage=[136,142,119];
  const longitude=Array.from({length:width},(_,i)=>{
   const phi=TAU*(i+.5)/width;
   return crown.x*Math.cos(phi)+crown.z*Math.sin(phi);
@@ -55,8 +58,11 @@ function addEar(parent,radius,side,metal,accent,earFinish){
  const fixture=new T.Group();
  fixture.name=side<0?'port-swept-ear':'starboard-swept-ear';
  parent.add(fixture);
- attachFrame(fixture,V(side*.602,.788,side<0?-.064:-.198).normalize(),radius);
+ attachFrame(fixture,V(side*.602,.788,-.131).normalize(),radius);
  fixture.rotateY(side*.20);
+ const hardware=new T.Group();
+ hardware.scale.x=side;
+ fixture.add(hardware);
 
  const seat=new T.Shape();
  seat.moveTo(-.122,-.053);
@@ -75,7 +81,7 @@ function addEar(parent,radius,side,metal,accent,earFinish){
  }
  collar.computeVertexNormals();
  collar.computeBoundingSphere();
- part(fixture,collar,metal,'conformal-champagne-ear-collar');
+ part(hardware,collar,metal,'conformal-champagne-ear-collar');
 
  const ear=new T.Shape();
  ear.moveTo(-.132,-.018);
@@ -91,9 +97,6 @@ function addEar(parent,radius,side,metal,accent,earFinish){
   finPositions.setXYZ(i,x,y+Math.sqrt(radius**2-x*x-z*z)-radius,z);
  }
  fin.computeVertexNormals();
- const hardware=new T.Group();
- hardware.scale.x=side;
- fixture.add(hardware);
  part(hardware,fin,earFinish,'swept-fin');
  const inset=part(hardware,new T.BoxGeometry(.049,.010,.005),accent,'fin-index');
  inset.position.set(.099,.115,.020);
@@ -112,11 +115,11 @@ function addBelt(parent,radius,metal,accent){
  ];
  const group=new T.Group();
  group.name='lower-shell-metal-belt';
- group.quaternion.setFromUnitVectors(UP,CORE_BELT_AXIS);
+ group.quaternion.setFromUnitVectors(UP,CORE_TRIM_AXIS);
  parent.add(group);
  part(group,new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),224),metal,'continuous-brushed-belt');
  const tick=new T.Group();
- tick.position.set(.018,(top+bottom)/2,outside);
+ tick.position.set(0,(top+bottom)/2,outside);
  tick.rotation.x=.06;
  group.add(tick);
  part(tick,new T.BoxGeometry(.066,.014,.006),accent,'belt-alignment-index');

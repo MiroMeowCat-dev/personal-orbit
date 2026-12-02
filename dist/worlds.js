@@ -1,6 +1,6 @@
 import * as T from './assets/three.module.js';
 import {createModel} from './models.js';
-import {addCoreSignature,createCoreShellMaterial,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=29';
+import {addCoreSignature,createCoreShellMaterial,CORE_DOCK_NORMAL,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=31';
 import {identityPoint} from './identity.js';
 import {addWorldSignature} from './world-signatures.js';
 import {spherePanel} from './planet-shell.js?v=26';
@@ -62,9 +62,9 @@ export function createWorld(id,{ornaments=true}={}){
  const body=put(skin,spherePanel(radius,hatchAngle,Math.PI,0,TAU,64,128,.035,{smoothSkin:isCore}),bodyMaterial);body.name='continuous-world-shell';
  const hatch=createFloatingShell(skin,m,{radius,angle:hatchAngle,material:id==='lab'?m.white:bodyMaterial,smoothSkin:isCore});
  const site=new T.Group();site.name='surface-site';site.quaternion.copy(q);site.position.copy(SURFACE_NORMAL).multiplyScalar(radius);group.add(site);
- // Place the switch on an upper shoulder of the fixed shell, clear of the moving rim.
- const latitude=hatchAngle+.29,azimuth=isCore?1.18:-.46;
- const normal=V(Math.cos(azimuth)*Math.sin(latitude),Math.cos(latitude),Math.sin(azimuth)*Math.sin(latitude)).applyQuaternion(skinRotation);
+ // Keep the switch clear of the moving rim. The core's switch sits on its centerline.
+ const latitude=hatchAngle+.29,azimuth=-.46;
+ const normal=isCore?CORE_DOCK_NORMAL.clone():V(Math.cos(azimuth)*Math.sin(latitude),Math.cos(latitude),Math.sin(azimuth)*Math.sin(latitude)).applyQuaternion(skinRotation);
  const dock=launchPad(group,normal,radius,m,isCore);
  const accents=new T.Group();accents.name='world-landmarks';group.add(accents);let signature=null,animate=()=>{};const transientDecorations=[];
  if(ornaments){if(isCore){

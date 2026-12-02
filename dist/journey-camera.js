@@ -1,6 +1,6 @@
 import * as T from './assets/three.module.js';
 import {ease} from './journey.js?v=28';
-import {clearCameraRail,stationSightline} from './camera-safety.js?v=30';
+import {clearCameraRail,stationSightline} from './camera-safety.js?v=31';
 
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const UP=V(0,1,0),FORWARD=V(0,0,-1),ZERO=V();

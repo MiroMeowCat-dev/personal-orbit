@@ -21,7 +21,7 @@ function approachClearance(center,ray,distance,track,spheres){
  return Math.min(0,pathGap-.30)*100+Math.min(0,visibility-.16)*76;
 }
 
-export function stationSightline(center,direction,normal,up,distance,spheres,{upperPad=false,track=null}={}){
+export function stationSightline(center,direction,normal,up,distance,spheres,{upperPad=false,track=null,centerlineNormal=null}={}){
  const across=new T.Vector3().crossVectors(up,direction).normalize();
  const targetRadius=spheres.find(body=>body.center.distanceToSquared(center)<1e-8)?.radius??0;
  const framing=Math.asin(Math.min(.95,targetRadius/distance));
@@ -48,6 +48,7 @@ export function stationSightline(center,direction,normal,up,distance,spheres,{up
   const padHeight=upperPad?normal.dot(up.clone().projectOnPlane(ray).normalize()):.32;
   const score=margin*28+Math.min(0,sight-.13)*14+Math.min(0,facing-.52)*20
    +Math.min(0,padHeight-.32)*36-ray.angleTo(direction)-overlap*2.1
+   -(centerlineNormal?6*Math.abs(ray.dot(centerlineNormal)):0)
    +(track?approachClearance(center,ray,distance,track,spheres):0);
   if(score>bestScore){best=ray;bestScore=score;}
  }
