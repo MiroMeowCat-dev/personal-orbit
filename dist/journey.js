@@ -23,9 +23,16 @@ export function createJourneyPath({start,source,sourceNormal,sourceRadius,target
  // The radial margin grows away from touchdown; endpoints retain their exact pad contact.
  if(minClearance<.04){for(let pass=0;pass<3;pass++){const points=[];for(let i=0;i<=1800;i++){const p=curve.getPoint(i/1800),edge=Math.min(p.distanceTo(start),p.distanceTo(landing)),margin=.09+.30*ease(edge/1.25);for(const {center,radius:r} of bodies){const d=p.clone().sub(center),length=d.length();if(length<r+margin)p.copy(center).addScaledVector(length>1e-8?d.divideScalar(length):sourceNormal,r+margin);}points.push(p);}points[0].copy(start);points[points.length-1].copy(landing);curve=new T.CatmullRomCurve3(points,false,'centripetal');curve.arcLengthDivisions=3600;}
   minClearance=Infinity;for(let i=0;i<=2400;i++){const p=curve.getPoint(i/2400);minClearance=Math.min(minClearance,...bodies.map(b=>p.distanceTo(b.center)-b.radius));}}
- const total=curve.getLength(),startN=sourceNormal.clone(),endN=normal.clone(),firstLength=Math.min(.28,Math.max(.10,(2.3+selected*.45)/total)),lastLength=Math.max(firstLength+.15,1-(2.7+selected*.2)/total);
+ const total=curve.getLength(),duration=clamp(9.1+total*.09,9.8,12);
+ const startN=sourceNormal.clone(),endN=normal.clone(),firstLength=Math.min(.28,Math.max(.10,(2.3+selected*.45)/total)),lastLength=Math.max(firstLength+.15,1-(2.7+selected*.2)/total);
  // Monotone cubic time-to-distance interpolation: smooth speed at the handoffs.
- const keys=[0,.025,.28,.72,.99,1],values=[0,0,firstLength,lastLength,1,1],slopes=values.slice(0,-1).map((v,i)=>(values[i+1]-v)/(keys[i+1]-keys[i])),m=values.map((v,i)=>i===0||i===values.length-1||slopes[i-1]*slopes[i]<=0?0:2*slopes[i-1]*slopes[i]/(slopes[i-1]+slopes[i]));
+ const insertionRate=arrivalFrame?arrivalFrame.speed*duration/total:0;
+ const tailWindow=Math.min(.22,.25/Math.max(insertionRate,.01));
+ const tailDistance=clamp(insertionRate*tailWindow*.82,.04,.22);
+ const keys=arrivalFrame?[0,.014,.26,.62,1-tailWindow,1]:[0,.014,.28,.72,.99,1];
+ const values=arrivalFrame?[0,0,firstLength,1-tailDistance-.24,1-tailDistance,1]:[0,0,firstLength,lastLength,1,1];
+ const slopes=values.slice(0,-1).map((v,i)=>(values[i+1]-v)/(keys[i+1]-keys[i]));
+ const m=values.map((v,i)=>i===values.length-1?insertionRate:i===0||slopes[i-1]*slopes[i]<=0?0:2*slopes[i-1]*slopes[i]/(slopes[i-1]+slopes[i]));
  function distanceAt(p){let i=0;while(i<keys.length-2&&p>keys[i+1])i++;const h=keys[i+1]-keys[i],t=clamp((p-keys[i])/h,0,1),t2=t*t,t3=t2*t;return clamp((2*t3-3*t2+1)*values[i]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*values[i+1]+(t3-t2)*h*m[i+1],0,1);}
  const frameReference=initialQuaternion?V(0,0,1).applyQuaternion(initialQuaternion):V(1,0,0);if(Math.abs(frameReference.dot(startN))>.9)frameReference.set(0,0,1);
  // Parallel transport avoids the roll reversal of a world-axis cross-product rig.
@@ -41,5 +48,5 @@ export function createJourneyPath({start,source,sourceNormal,sourceRadius,target
   previousQ.rotateTowards(desired,32/timeSteps);orientationFrames.push(previousQ.clone());
  }
  function sample(p){const u=distanceAt(p),position=curve.getPointAt(u),f=clamp(p,0,1)*timeSteps,index=Math.min(timeSteps-1,Math.floor(f)),quaternion=orientationFrames[index].clone().slerp(orientationFrames[index+1],f-index),direction=Y.clone().applyQuaternion(quaternion);return{position,direction,quaternion,u,followUp:startN,followFront:V(0,0,1).applyQuaternion(launchQuaternion),followRight:V(1,0,0).applyQuaternion(launchQuaternion),clearance:Math.min(position.distanceTo(source)-sourceRadius,position.distanceTo(target)-targetRadius)};}
- return{sample,curve,total,minClearance,attempt:selected};
+ return{sample,curve,total,duration,minClearance,attempt:selected};
 }

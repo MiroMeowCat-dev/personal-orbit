@@ -1,14 +1,68 @@
 import * as T from './assets/three.module.js';
-const V=()=>new T.Vector3();
-/** C1 radial clearance prevents the camera and its near plane entering either globe. */
-export function constrainFlightCamera(pose,focus,spheres){const position=pose.position.clone();let moved=false;
- for(let pass=0;pass<2;pass++)for(const {center,radius} of spheres){const delta=position.clone().sub(center),d=delta.length(),safe=radius+.075,band=.15;if(d>=safe+band)continue;const x=Math.max(0,d-safe),required=safe+band*.5+x*x/(2*band);if(d<1e-8)delta.set(0,1,0);else delta.divideScalar(d);position.copy(center).addScaledVector(delta,required);moved=true;}
- if(!moved)return pose;const target=focus||V().set(0,0,-1).applyQuaternion(pose.quaternion).add(pose.position),before=target.clone().sub(pose.position),after=target.clone().sub(position);
- if(pose.lockUp&&after.lengthSq()>1e-10){
-  const quaternion=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(position,target,pose.lockUp));
-  return{...pose,position,quaternion};
+
+const UP=new T.Vector3(0,1,0);
+const rotation=new T.Quaternion();
+
+export function stationSightline(center,direction,normal,up,distance,spheres){
+ const across=new T.Vector3().crossVectors(up,direction).normalize();
+ const targetRadius=spheres.find(body=>body.center.distanceToSquared(center)<1e-8)?.radius??0;
+ const framing=Math.asin(Math.min(.95,targetRadius/distance));
+ let best=direction,bestScore=-Infinity;
+ for(const tilt of [0,.18,-.18,.37,-.37,.60,-.60])for(const swing of [0,.21,-.21,.43,-.43,.68,-.68,.91,-.91]){
+  const ray=direction.clone().applyQuaternion(rotation.setFromAxisAngle(across,tilt))
+   .applyQuaternion(rotation.setFromAxisAngle(up,swing));
+  const position=center.clone().addScaledVector(ray,distance);
+  const gap=Math.min(...spheres.map(body=>position.distanceTo(body.center)-body.radius));
+  let sight=Infinity,overlap=0;
+  for(const body of spheres){
+   const relative=body.center.clone().sub(center);
+   if(relative.lengthSq()<1e-8)continue;
+   const depth=relative.dot(ray),acrossDistance=relative.addScaledVector(ray,-depth).length();
+   if(depth>0&&depth<distance)sight=Math.min(sight,acrossDistance-body.radius);
+   const range=distance-depth;
+   if(range<=0)continue;
+   const apparent=Math.asin(Math.min(.98,body.radius/Math.hypot(acrossDistance,range)));
+   overlap+=Math.max(0,framing*.85+apparent-Math.atan2(acrossDistance,range));
+  }
+  const facing=ray.dot(normal),margin=Math.min(gap,.29);
+  const score=margin*28+Math.min(0,sight-.13)*14+Math.min(0,facing-.46)*20-ray.angleTo(direction)-overlap*2.1;
+  if(score>bestScore){best=ray;bestScore=score;}
  }
- // Preserve the cinematic blend's roll and framing; clearance adds only a minimal angular correction.
- const correction=before.lengthSq()>1e-10&&after.lengthSq()>1e-10?new T.Quaternion().setFromUnitVectors(before.normalize(),after.normalize()):new T.Quaternion();
- return{...pose,position,quaternion:correction.multiply(pose.quaternion.clone())};
+ return best;
+}
+
+/** Plan each bypass on a single side, including the lead-in and release. */
+export function clearCameraRail(poses,spheres,preferred,step){
+ const last=poses.length-1;
+ for(let pass=0;pass<4;pass++)for(const {center,radius} of spheres){
+  const near=radius+.29,extra=Math.ceil(Math.max(.43,radius*.12)/step);
+  let i=1;
+  while(i<last){
+   if(poses[i].position.distanceTo(center)>=near){i++;continue;}
+   const start=i;
+   let closest=i;
+   while(i<last&&poses[i].position.distanceTo(center)<near){
+    if(poses[i].position.distanceTo(center)<poses[closest].position.distanceTo(center))closest=i;
+    i++;
+   }
+   const begin=Math.max(0,start-extra),end=Math.min(last,i+extra);
+   const direction=poses[end].position.clone().sub(poses[begin].position).normalize();
+   const side=poses[closest].position.clone().sub(center).projectOnPlane(direction);
+   if(side.lengthSq()<.08)side.copy(preferred).projectOnPlane(direction);
+   if(side.lengthSq()<.01)side.copy(UP).projectOnPlane(direction);
+   if(side.lengthSq()<.01)side.set(1,0,0).projectOnPlane(direction);
+   side.normalize();
+   let lift=0;
+   for(let j=start;j<i;j++){
+    const delta=poses[j].position.clone().sub(center),along=delta.dot(side);
+    const across=delta.lengthSq()-along*along;
+    if(across<near*near)lift=Math.max(lift,Math.sqrt(near*near-across)-along);
+   }
+   for(let j=begin+1;j<end;j++){
+    const fadeIn=T.MathUtils.smootherstep(j,begin,start);
+    const fadeOut=1-T.MathUtils.smootherstep(j,i-1,end);
+    poses[j].position.addScaledVector(side,lift*fadeIn*fadeOut);
+   }
+  }
+ }
 }
