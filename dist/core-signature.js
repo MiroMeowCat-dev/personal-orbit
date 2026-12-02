@@ -2,8 +2,9 @@ import * as T from './assets/three.module.js';
 
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const UP=V(0,1,0),FRONT=V(0,0,1),TAU=Math.PI*2;
-export const CORE_HULL_AXIS=V(0,.994,-.105).normalize();
-export const CORE_HULL_CUT=Math.acos(-.267);
+export const CORE_HULL_AXIS=V(0,.915,-.403).normalize();
+const CORE_BELT_AXIS=V(0,.994,-.105).normalize();
+export const CORE_HULL_CUT=1.255;
 
 export function createCoreShellMaterial(shellRotation){
  const width=1024,height=512,pixels=new Uint8Array(width*height*4);
@@ -111,6 +112,7 @@ function addBelt(parent,radius,metal,accent){
  ];
  const group=new T.Group();
  group.name='lower-shell-metal-belt';
+ group.quaternion.setFromUnitVectors(UP,CORE_BELT_AXIS);
  parent.add(group);
  part(group,new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),224),metal,'continuous-brushed-belt');
  const tick=new T.Group();
@@ -120,12 +122,12 @@ function addBelt(parent,radius,metal,accent){
  part(tick,new T.BoxGeometry(.066,.014,.006),accent,'belt-alignment-index');
 }
 
-export function addCoreSignature(parent,{radius,lid,metal,copper}){
+export function addCoreSignature(parent,{radius,fixedShell,metal,copper}){
  const earFinish=new T.MeshPhysicalMaterial({color:0x6e795d,metalness:.47,roughness:.41,clearcoat:.27});
  for(const side of [-1,1])addEar(parent,radius,side,metal,copper,earFinish);
  const beltMetal=metal.clone();
  beltMetal.color.setHex(0xa5947d);
  beltMetal.roughness=.30;
  beltMetal.metalness=.78;
- addBelt(lid,radius,beltMetal,copper);
+ addBelt(fixedShell,radius,beltMetal,copper);
 }

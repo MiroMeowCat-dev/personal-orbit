@@ -1,6 +1,6 @@
 import * as T from './assets/three.module.js';
 import {createModel} from './models.js';
-import {addCoreSignature,createCoreShellMaterial,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=27';
+import {addCoreSignature,createCoreShellMaterial,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=29';
 import {identityPoint} from './identity.js';
 import {addWorldSignature} from './world-signatures.js';
 import {spherePanel} from './planet-shell.js?v=26';
@@ -31,7 +31,8 @@ export const DOCK_PRESS=.021;
 function launchPad(root,n,r,m,isCore){
  const pad=surfaceFrame(root,n,r),surface=new T.Group();
  pad.name='surface-launchpad';surface.name='landing-button';pad.add(surface);
- pad.rotateY(Math.PI);
+ const facing=Y.clone().projectOnPlane(n).normalize().negate();
+ pad.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(n.clone().cross(facing),n,facing));
  const width=isCore?.187:.153;
  cylinder(pad,width,.052,m.metal,V(0,-.006,0));
  cylinder(surface,width-.012,.021,m.white,V(0,.0285,0));
@@ -61,12 +62,13 @@ export function createWorld(id,{ornaments=true}={}){
  const body=put(skin,spherePanel(radius,hatchAngle,Math.PI,0,TAU,64,128,.035,{smoothSkin:isCore}),bodyMaterial);body.name='continuous-world-shell';
  const hatch=createFloatingShell(skin,m,{radius,angle:hatchAngle,material:id==='lab'?m.white:bodyMaterial,smoothSkin:isCore});
  const site=new T.Group();site.name='surface-site';site.quaternion.copy(q);site.position.copy(SURFACE_NORMAL).multiplyScalar(radius);group.add(site);
- const latitude=hatchAngle+.30;
- const normal=V(.28*Math.sin(latitude),Math.cos(latitude),Math.sqrt(1-.28**2)*Math.sin(latitude)).applyQuaternion(skinRotation);
+ // Place the switch on an upper shoulder of the fixed shell, clear of the moving rim.
+ const latitude=hatchAngle+.29,azimuth=isCore?1.18:-.46;
+ const normal=V(Math.cos(azimuth)*Math.sin(latitude),Math.cos(latitude),Math.sin(azimuth)*Math.sin(latitude)).applyQuaternion(skinRotation);
  const dock=launchPad(group,normal,radius,m,isCore);
  const accents=new T.Group();accents.name='world-landmarks';group.add(accents);let signature=null,animate=()=>{};const transientDecorations=[];
  if(ornaments){if(isCore){
-  addCoreSignature(accents,{radius,lid:hatch.lid,metal:m.metal,copper:m.copper});
+  addCoreSignature(accents,{radius,fixedShell:group,metal:m.metal,copper:m.copper});
  }else if(id==='life'){
   const source=createModel('life'),traveller=source.parts[1].object;traveller.removeFromParent();traveller.children[0].position.x=1.36;traveller.scale.setScalar(.91);accents.add(traveller);transientDecorations.push(traveller);animate=t=>source.update(t);
  }else{
@@ -75,7 +77,7 @@ export function createWorld(id,{ornaments=true}={}){
   root.quaternion.setFromUnitVectors(Y,n);root.position.copy(n).multiplyScalar(seat-minY*root.scale.y+.003);root.userData.mountNormal=n.clone();root.userData.seatRadius=seat;animate=t=>signature.update(t);
  }
  }
- if(id!=='core')for(let i=0;i<7;i++){const a=i*.75+1.8,n=V(Math.cos(a)*.68,-.1+Math.sin(i)*.15,Math.sin(a)*.68).normalize().applyQuaternion(q),node=surfaceFrame(group,n,radius+.002);put(node,new T.BoxGeometry(.08,.009,.05),i%3===0?m.glow:m.metal);ring(node,.011,.001,m.copper,V(.02,.006,0));}
+ if(id!=='core')for(let i=0;i<7;i++){const a=i*.75+1.8,n=V(Math.cos(a)*.68,-.1+Math.sin(i)*.15,Math.sin(a)*.68).normalize().applyQuaternion(q);if(n.dot(normal)>.93)continue;const node=surfaceFrame(group,n,radius+.002);put(node,new T.BoxGeometry(.08,.009,.05),i%3===0?m.glow:m.metal);ring(node,.011,.001,m.copper,V(.02,.006,0));}
  // Surface hardware is embedded in the sphere, with a different vocabulary for each module.
  if(ornaments&&!['core','life'].includes(id))for(let i=0;i<9;i++){const theta=1.05+(i%3)*.45,phi=i*2.39996,n=V(Math.sin(theta)*Math.cos(phi),Math.cos(theta),Math.sin(theta)*Math.sin(phi)).applyQuaternion(q);if(n.dot(normal)>.90)continue;const mount=surfaceFrame(accents,n,radius+.008);
   if(id==='lab'){cylinder(mount,.067,.011,m.metal);cylinder(mount,.053,.014,m.dark,V(0,.007,0));ring(mount,.052,.002,m.copper,V(0,.016,0));for(let j=0;j<3;j++)put(mount,new T.SphereGeometry(.012,16,12),m.glow,V((j-1)*.025,.018,0));}

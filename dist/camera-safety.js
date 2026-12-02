@@ -3,7 +3,7 @@ import * as T from './assets/three.module.js';
 const UP=new T.Vector3(0,1,0);
 const rotation=new T.Quaternion();
 
-export function stationSightline(center,direction,normal,up,distance,spheres){
+export function stationSightline(center,direction,normal,up,distance,spheres,{upperPad=false}={}){
  const across=new T.Vector3().crossVectors(up,direction).normalize();
  const targetRadius=spheres.find(body=>body.center.distanceToSquared(center)<1e-8)?.radius??0;
  const framing=Math.asin(Math.min(.95,targetRadius/distance));
@@ -25,7 +25,9 @@ export function stationSightline(center,direction,normal,up,distance,spheres){
    overlap+=Math.max(0,framing*.85+apparent-Math.atan2(acrossDistance,range));
   }
   const facing=ray.dot(normal),margin=Math.min(gap,.29);
-  const score=margin*28+Math.min(0,sight-.13)*14+Math.min(0,facing-.46)*20-ray.angleTo(direction)-overlap*2.1;
+  const padHeight=upperPad?normal.dot(up.clone().projectOnPlane(ray).normalize()):.32;
+  const score=margin*28+Math.min(0,sight-.13)*14+Math.min(0,facing-.52)*20
+   +Math.min(0,padHeight-.32)*36-ray.angleTo(direction)-overlap*2.1;
   if(score>bestScore){best=ray;bestScore=score;}
  }
  return best;
