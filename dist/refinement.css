@@ -23,5 +23,16 @@ body.archive-opened #archive-panel:before{display:none}.archive-close{position:a
 .research-entry a{text-decoration:underline;text-underline-offset:.22em}
 #landing-target{position:absolute;z-index:15;transform:translate(-50%,-50%);border-radius:50%;background:transparent}
 #landing-target:focus-visible{outline:1px solid var(--signal);outline-offset:3px}
+#universe-canvas.planet-target,#universe-canvas.planet-target:active{cursor:pointer}
+#planet-hover-ring{position:absolute;width:var(--planet-halo-size,0px);height:var(--planet-halo-size,0px);transform:translate(-50%,-50%);border:1px solid var(--signal);border-radius:50%;opacity:0;pointer-events:none;transition:opacity .18s ease}
+#planet-hover-ring.visible{opacity:.72}
+#planet-hover-ring.pressed{opacity:1}
+.planet-label strong>span{display:inline-block;transition:transform .18s ease,opacity .18s ease}
+.planet-label:is(.planet-highlighted,:hover,:focus-visible) strong{color:var(--signal)}
+.planet-label:is(.planet-highlighted,:hover,:focus-visible) strong>span{transform:translate(2px,-2px);opacity:1}
+#landing-target::after{content:"";position:absolute;left:50%;top:50%;width:calc(var(--dock-diameter,100%) + 8px);height:calc(var(--dock-diameter,100%) * .89 + 8px);transform:translate(-50%,-50%);border:1px solid var(--signal);border-radius:50%;opacity:0;pointer-events:none;transition:opacity .18s ease}
+#landing-target:is(:active,:focus-visible)::after{opacity:.88}
+@media(hover:hover){#landing-target:hover::after{opacity:.75}}
+@media(prefers-reduced-motion:reduce){#planet-hover-ring,.planet-label strong>span,#landing-target::after{transition:none}}
 body:is([data-view=station-orbit],[data-view=descent]) :is(.coordinate-grid,#interaction-hint,#location-code,.pill-divider){display:none}
 body:is([data-view=station-orbit],[data-view=descent]) .system-tools{visibility:hidden}

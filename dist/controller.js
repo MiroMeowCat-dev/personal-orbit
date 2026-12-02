@@ -1,23 +1,25 @@
 import {createOpening} from './opening.js?v=22';
-import { createUniverse } from './universe.js?v=33';
+import { createUniverse } from './universe.js?v=34';
 import { modules, getModule, renderArchive, escapeHTML } from './modules.js?v=20';
 const $=selector=>document.querySelector(selector);
+const landingTarget=$('#landing-target');
 let current='core',tabIndex=0,view='overview',lastTrigger=null,toastTimer,fileMeta=null;
 let data={name:'MiroMeowCat',contactEmail:'',socials:[]};
-const reducedQuery=matchMedia('(prefers-reduced-motion: reduce)');
+const reducedQuery=matchMedia('(prefers-reduced-motion: reduce)'),hoverQuery=matchMedia('(hover:hover)');
 let preferences={reduced:reducedQuery.matches,paused:reducedQuery.matches,theme:'light'};
 try{preferences={...preferences,...JSON.parse(localStorage.getItem('miro-orbit-v8')||'{}')};}catch{}
 function savePreferences(){try{localStorage.setItem('miro-orbit-v8',JSON.stringify(preferences));}catch{}}
 const toast=message=>{clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').classList.add('show');toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2600);};
-function setView(next){view=next;document.body.dataset.view=next;$('#landing-target').hidden=next!=='station-orbit';$('#overview-ui').hidden=next!=='overview';$('#flight-ui').hidden=next!=='flight';$('#terminal').hidden=next!=='terminal';$('#experience').classList.toggle('terminal-active',next==='terminal');}
+function setView(next){view=next;document.body.dataset.view=next;landingTarget.hidden=next!=='station-orbit';$('#overview-ui').hidden=next!=='overview';$('#flight-ui').hidden=next!=='flight';$('#terminal').hidden=next!=='terminal';$('#experience').classList.toggle('terminal-active',next==='terminal');}
 function archivePanel(open,notify=true){document.body.classList.remove('reader-switching');$('#archive-panel').hidden=!open;document.body.classList.toggle('archive-opened',open);$('#archive-open').setAttribute('aria-expanded',String(open));if(!open&&notify)engine.closeArchive();}
 function closeDirectory(){$('#system-directory').hidden=true;$('#directory-toggle').setAttribute('aria-expanded','false');$('#directory-toggle').setAttribute('aria-label','展开星系目录');}
 const engine=createUniverse($('#universe-canvas'),{
- onSelect:id=>navigate(id),
+ onSelect:id=>{lastTrigger=$(`.planet-label[data-destination="${id}"]`);navigate(id);},
  onJourney:({from,to,returning,simple})=>{const a=getModule(from),b=getModule(to);document.body.dataset.destination=to;document.body.dataset.flightPhase=simple?'core':'prepare';setView('flight');$('#location-label').textContent=returning?'返航核心':'航程进行中';$('#location-code').textContent=`${a.code} → ${b.code}`;$('#flight-route').textContent=simple?'IDENTITY CORE / INTERIOR ACCESS':`${a.code} → ${b.code}`;$('#flight-destination').textContent=`DESTINATION / ${b.code}`;$('#flight-percent').textContent='00%';$('#flight-progress-fill').style.width='0%';},
  onProgress:({phase,progress})=>{document.body.dataset.flightPhase=phase;$('#flight-percent').textContent=`${Math.round(progress*100).toString().padStart(2,'0')}%`;$('#flight-progress-fill').style.width=`${progress*100}%`;},
  onOrbit:id=>{setView('station-orbit');$('#location-label').textContent=getModule(id).name;$('#location-code').textContent='';$('#interaction-hint').textContent='';},
- onDockTarget:({x,y,size})=>{const target=$('#landing-target');target.style.left=x+'px';target.style.top=y+'px';target.style.width=target.style.height=size+'px';},
+ onDockTarget:({x,y,size,diameter})=>{landingTarget.style.left=x+'px';landingTarget.style.top=y+'px';landingTarget.style.width=landingTarget.style.height=size+'px';landingTarget.style.setProperty('--dock-diameter',diameter+'px');},
+ isDockHighlighted:()=>landingTarget.matches(':focus-visible,:active')||(hoverQuery.matches&&landingTarget.matches(':hover')),
  onDescent:()=>setView('descent'),
  onArrival:(id,meta)=>{setExpansionUI('intact');current=id;fileMeta=meta||null;tabIndex=meta?.category||0;setView('terminal');renderTerminal();},
  onUnfoldStart:opening=>{archivePanel(false);setExpansionUI(opening?'unfolding':'closing');},
@@ -66,7 +68,7 @@ $('#document-tabs').addEventListener('keydown',event=>{
  tab?.click();tab?.focus();
 });
 $('#planet-reassemble').addEventListener('click',()=>{archivePanel(false);engine.collapsePlanet();});
-$('#landing-target').addEventListener('click',()=>engine.land());
+landingTarget.addEventListener('click',()=>engine.land());
 $('#archive-open').addEventListener('click',()=>engine.openArchive());$('#archive-prev').addEventListener('click',()=>engine.stepArchive(-1));$('#archive-next').addEventListener('click',()=>engine.stepArchive(1));$('#archive-close').addEventListener('click',()=>{archivePanel(false);$('#archive-open').focus({preventScroll:true});});$('#reader-prev').addEventListener('click',()=>engine.stepArchive(-1));$('#reader-next').addEventListener('click',()=>engine.stepArchive(1));
 $('#directory-toggle').addEventListener('click',()=>{const open=$('#system-directory').hidden;$('#system-directory').hidden=!open;$('#directory-toggle').setAttribute('aria-expanded',String(open));$('#directory-toggle').setAttribute('aria-label',open?'收起星系目录':'展开星系目录');});
 $('#brand-home').addEventListener('click',returnHome);$('#return-orbit').addEventListener('click',returnHome);$('#cancel-flight').addEventListener('click',()=>engine.cancel());$('#skip-flight').addEventListener('click',()=>engine.skip());
