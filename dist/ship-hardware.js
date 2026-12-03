@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.js';
-import {landingLegPose,flapTargets,LEG_HIP} from './ship-actuation.js?v=14';
+import {landingLegPose,flapTargets,LEG_HIP} from './ship-actuation.js?v=48';
 import {createBayCover,bayEdgePoints,hullRadiusAt} from './ship-shell.js?v=14';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),TAU=Math.PI*2,rad=T.MathUtils.degToRad;
 export function createFlightHardware(group,m){
@@ -17,14 +17,35 @@ export function createFlightHardware(group,m){
  }
  const fins=[];
  for(const forward of [true,false])for(const side of [-1,1]){
-  const pivot=new T.Group();pivot.name=(forward?'fore':'aft')+'-flap-'+(side<0?'port':'starboard');pivot.position.set(side*(forward?.080:.086),forward?.27:-.17,0);pivot.scale.x=side;group.add(pivot);
-  const s=new T.Shape();s.moveTo(0,.004);
-  if(forward){s.lineTo(.014,-.004);s.bezierCurveTo(.043,-.023,.064,-.045,.071,-.075);s.quadraticCurveTo(.076,-.091,.062,-.096);s.lineTo(.008,-.074);}
-  else{s.lineTo(.016,-.006);s.bezierCurveTo(.050,-.025,.097,-.072,.104,-.139);s.quadraticCurveTo(.108,-.158,.089,-.163);s.lineTo(.009,-.132);}
-  s.closePath();const geo=new T.ExtrudeGeometry(s,{depth:.0048,bevelEnabled:true,bevelSize:.0015,bevelThickness:.0011,bevelSegments:4,curveSegments:20});geo.translate(0,0,-.0024);
-  put(pivot,geo,m.ceramic,V(),'solid-control-surface');const inset=put(pivot,new T.ShapeGeometry(s,24),m.graphite,V(.002,-.003,-.0036),'thermal-inlay');inset.scale.set(.87,.90,1);
-  const edge=s.getPoints(90).slice(0,-1).map(p=>V(p.x,p.y,.0029));put(pivot,new T.TubeGeometry(new T.CatmullRomCurve3(edge,true),120,.00065,6,true),m.alloy,V(),'flap-edge');
-  const length=forward?.074:.126,seat=new T.Group();seat.name='integrated-flap-root';seat.position.copy(pivot.position);seat.scale.x=side;group.add(seat);
+  const top=forward?.249:-.157,length=forward?.078:.142,span=forward?.064:.116;
+  const hingeRadius=hullRadiusAt(top-length*.45)+.0018;
+  const pivot=new T.Group();
+  pivot.name=(forward?'fore':'aft')+'-flap-'+(side<0?'port':'starboard');
+  pivot.position.set(side*hingeRadius,top,0);pivot.scale.x=side;group.add(pivot);
+  const shape=new T.Shape();
+  shape.moveTo(-.001,.004);
+  shape.lineTo(span*.29,-length*.12);
+  shape.quadraticCurveTo(span*.75,-length*.31,span*.96,-length*.59);
+  shape.quadraticCurveTo(span*1.04,-length*.70,span*.90,-length*.78);
+  shape.lineTo(span*.36,-length);
+  shape.quadraticCurveTo(span*.22,-length*1.04,-.001,-length*.96);
+  shape.closePath();
+  const profile=(geometry,underside=false)=>{
+   const positions=geometry.attributes.position;
+   for(let i=0;i<positions.count;i++){
+    const x=positions.getX(i),y=positions.getY(i),taper=1-.58*T.MathUtils.clamp(x/span,0,1);
+    const root=Math.max(0,hullRadiusAt(top+y)-hingeRadius-.001);
+    positions.setX(i,x+root);
+    positions.setZ(i,(underside?-.0042:positions.getZ(i))*taper);
+   }
+   geometry.computeVertexNormals();
+   return geometry;
+  };
+  const skin=new T.ExtrudeGeometry(shape,{depth:.0056,bevelEnabled:true,bevelSize:.0012,bevelThickness:.0012,bevelSegments:3,curveSegments:14});
+  skin.translate(0,0,-.0028);
+  put(pivot,profile(skin),m.ceramic,V(),'tapered-control-surface');
+  put(pivot,profile(new T.ShapeGeometry(shape,18),true),m.graphite,V(),'thermal-underside');
+  const seat=new T.Group();seat.name='integrated-flap-root';seat.position.copy(pivot.position);seat.scale.x=side;group.add(seat);
   put(seat,flapFairing(pivot.position.y,length,Math.abs(pivot.position.x)),m.ceramic,V(),'conformal-flap-drive-fairing');
   put(seat,new T.CylinderGeometry(.0054,.0054,.032,24),m.graphite,V(-.002,-length*.55,0),'internal-flap-drive');
   put(pivot,new T.CylinderGeometry(.0035,.0035,length,24),m.alloy,V(0,-length/2,0),'longitudinal-hinge');

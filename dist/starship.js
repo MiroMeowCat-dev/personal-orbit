@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.js';
-import {createFlightHardware} from './ship-hardware.js?v=14';
+import {createFlightHardware} from './ship-hardware.js?v=48';
 import {createHullSkin,hullRadiusAt as radiusAt,inGearAperture,GEAR_BAY} from './ship-shell.js?v=14';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),TAU=Math.PI*2;
 /** Original MM-C orbital shuttle. Coordinates retain the journey's .443 foot contact. */

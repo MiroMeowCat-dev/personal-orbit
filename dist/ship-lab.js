@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.js';
-import {createStarship} from './starship.js?v=14';
+import {createStarship} from './starship.js?v=48';
 import {setupStudio} from './studio.js';
 const $=s=>document.querySelector(s),canvas=$('#ship-canvas'),stage=$('.stage'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));const scene=new T.Scene();setupStudio(renderer,scene);renderer.toneMappingExposure=1.03;const camera=new T.PerspectiveCamera(34,1,.004,12),ship=createStarship();scene.add(ship.group);
 const floor=new T.Mesh(new T.CircleGeometry(.23,96),new T.MeshBasicMaterial({color:0x697b74,transparent:true,opacity:.075,depthWrite:false}));floor.rotation.x=-Math.PI/2;floor.position.y=-.447;scene.add(floor);

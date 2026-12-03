@@ -16,9 +16,10 @@ export function landingLegPose(deployment){
 /** Body axes: X=pitch, Z=yaw, Y=roll. Mix fore/aft and port/starboard independently. */
 export function flapTargets(control={},gear=0){
  const pitch=clamp(control.pitch||0,-1,1),yaw=clamp(control.yaw||0,-1,1),roll=clamp(control.roll||0,-1,1);
+ const neutralOffset={boost:23,launch:9,orbit:5,landing:-7}[control.phase]??0;
  return [true,false].flatMap(forward=>[-1,1].map(side=>{
-  const neutral=(forward?17:25)+(1-gear)*5;
-  const differential=(forward?17:-19)*pitch+side*(forward?12:-9)*yaw+side*11*roll;
+  const neutral=(forward?17:25)+(1-gear)*5+neutralOffset;
+  const differential=(forward?23:-27)*pitch+side*(forward?16:-13)*yaw+side*15*roll;
   return{forward,side,angle:rad(clamp(neutral+differential,3,68))};
  }));
 }

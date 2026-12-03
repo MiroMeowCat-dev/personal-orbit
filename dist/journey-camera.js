@@ -21,16 +21,16 @@ function radialBlend(center,from,to,t,{scaleByRatio=false}={}){
  return a.applyQuaternion(new T.Quaternion().slerp(swing,t)).multiplyScalar(radius).add(center);
 }
 
-function takeoffDirection(source,normal,initial){
+function takeoffDirection(source,normal,initial,boosted){
  const from=initial.position.clone().sub(source).normalize();
  const tangent=from.clone().projectOnPlane(normal);
  if(tangent.lengthSq()<.002)tangent.copy(UP).projectOnPlane(normal);
  if(tangent.lengthSq()<.002)tangent.copy(V(1,0,0)).projectOnPlane(normal);
- return normal.clone().multiplyScalar(.84).addScaledVector(tangent.normalize(),.54).normalize();
+ return normal.clone().multiplyScalar(boosted?.68:.84).addScaledVector(tangent.normalize(),boosted?.73:.54).normalize();
 }
 
-export function takeoffLead(source,normal,initial){
- const direction=takeoffDirection(source,normal,initial);
+export function takeoffLead(source,normal,initial,boosted=false){
+ const direction=takeoffDirection(source,normal,initial,boosted);
  return .82+1.12*direction.angleTo(initial.position.clone().sub(source));
 }
 
@@ -93,13 +93,13 @@ export function createStationApproach(initial,final,center,spheres){
  return{duration,sample:railSampler(poses,duration)};
 }
 
-export function createJourneyCamera({path,initial,final,source,sourceNormal,sourceRadius,target,spheres,aspect,lead,duration}){
+export function createJourneyCamera({path,initial,final,source,sourceNormal,sourceRadius,target,spheres,aspect,lead,duration,stackHeight=0}){
  const total=lead+duration;
  const wideDistance=sourceRadius*(aspect<.8?1.13:1.24)/(Math.tan(T.MathUtils.degToRad(22))*Math.min(1,aspect));
- const launchDirection=stationSightline(source,takeoffDirection(source,sourceNormal,initial),sourceNormal,UP,wideDistance,spheres);
+ const launchDirection=stationSightline(source,takeoffDirection(source,sourceNormal,initial,stackHeight>0),sourceNormal,UP,wideDistance,spheres);
  const wide=source.clone().addScaledVector(launchDirection,wideDistance);
  const start=path.sample(0).position;
- const wideFocus=source.clone().lerp(start,.24);
+ const wideFocus=source.clone().lerp(start.clone().addScaledVector(sourceNormal,-stackHeight*.38),.24);
  const initialForward=FORWARD.clone().applyQuaternion(initial.quaternion);
  const initialFocus=initial.position.clone().addScaledVector(initialForward,initial.position.distanceTo(source));
  const line=target.clone().sub(source).normalize();
@@ -118,6 +118,7 @@ export function createJourneyCamera({path,initial,final,source,sourceNormal,sour
   const follow=ease(p/.31),tracking=ease((p-.012)/(sourceRadius>2?.175:.133));
   const chase=steadyTurn((p-.18)/.30),arrive=steadyTurn((p-.70)/.30);
   const followFocus=source.clone().lerp(ship.position,lerp(.24,1,tracking)).addScaledVector(line,.035*chase);
+  followFocus.addScaledVector(ship.direction,-stackHeight*.42*(1-ease((p-.17)/.13))*tracking);
   const focus=followFocus.lerp(final.focus,ease((p-.81)/.19));
   const launch=wideOffset.clone().lerp(launchOffset,follow);
   const offset=radialBlend(ZERO,launch,flightOffset,chase,{scaleByRatio:true});

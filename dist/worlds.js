@@ -33,7 +33,7 @@ function launchPad(root,n,up,r,m,isCore){
  pad.name='surface-launchpad';surface.name='landing-button';pad.add(surface);
  const facing=up.clone().projectOnPlane(n).normalize().negate();
  pad.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(n.clone().cross(facing),n,facing));
- const width=isCore?.187:.153;
+ const width=isCore?.110:.153;
  cylinder(pad,width,.052,m.metal,V(0,-.006,0));
  cylinder(surface,width-.012,.021,m.white,V(0,.0285,0));
  const edge=mat(0xb09267,.62,.31,{emissive:0xe5ae62,emissiveIntensity:0});
