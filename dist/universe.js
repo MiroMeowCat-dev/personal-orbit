@@ -3,16 +3,16 @@ import {createGalacticSky} from './galactic-sky.js?v=45';
 import {createStarship} from './starship.js?v=14';
 import {journeyActuation} from './ship-actuation.js?v=14';
 import {createWorld,DOCK_PRESS} from './worlds.js?v=46';
-import {createOrbitArchiveRack} from './orbit-archives.js?v=42';
+import {createOrbitArchiveRack} from './orbit-archives.js?v=47';
 import {createOrbitVault} from './orbit-vault.js?v=32';
 import {createIdentityEmblem,OPENING_ORB_RADIUS} from './identity.js?v=22';
 import {OPENING_TIMING,openingReveal} from './opening.js?v=39';
 import {orbitalElements,orbitalPosition,orbitalMean} from './orbits.js?v=19';
 import {setupStudio} from './studio.js';
 import {createJourneyPath,ease} from './journey.js?v=33';
-import {createJourneyCamera,createStationApproach,takeoffLead} from './journey-camera.js?v=33';
+import {createJourneyCamera,createStationApproach,takeoffLead} from './journey-camera.js?v=47';
 import {APPROACH_GATE,ORBIT_POWER,stationOrbit} from './station-flight.js?v=42';
-import {sightlineClearance,stationSightline} from './camera-safety.js?v=33';
+import {sightlineClearance,stationSightline} from './camera-safety.js?v=47';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),TAU=Math.PI*2;
 const clamp=T.MathUtils.clamp,smooth=x=>{const t=clamp(x,0,1);return t*t*(3-2*t);};
 const LANDING_GUIDE_OPACITY=.24;
@@ -187,9 +187,10 @@ export function createUniverse(canvas,callbacks){
  function landingPose(inOrbit=false,subject=active,orbit=flight?.orbit,spheres=flight?.spheres){
   const key=inOrbit?'orbit':'ground',previous=subject.views[key];
   if(previous?.aspect===camera.aspect)return previous.pose;
-  const group=subject.world.group,center=group.getWorldPosition(V()),scale=group.getWorldScale(V()).x,isCore=subject.id==='core';
+  const group=subject.world.group,center=group.getWorldPosition(V()),scale=group.getWorldScale(V()).x;
   const up=subject.frame.up;
-  const direction=subject.frame.front.clone().addScaledVector(up,isCore?-.38:-.30).normalize();
+  const right=V().crossVectors(up,subject.frame.front).normalize();
+  const direction=subject.normal.clone().applyAxisAngle(right,.55).applyAxisAngle(up,.065);
   const fitDistance=(extent,width)=>Math.max(extent*2.76,extent/(Math.tan(T.MathUtils.degToRad(22))*camera.aspect*width));
   const distanceScale=subject.distanceScale??1;
   const groundDistance=fitDistance(scale*1.27,.88)*distanceScale;
@@ -204,7 +205,7 @@ export function createUniverse(canvas,callbacks){
    });
    track={near:groundDistance*.89,points};
   }
-  const clear=stationSightline(center,direction,subject.normal,up,distance,spheres??cameraSpheres(),{upperPad:true,track,centeredPad:true});
+  const clear=stationSightline(center,direction,subject.normal,up,distance,spheres??cameraSpheres(),{track,landingPad:true});
   const pose={position:center.clone().addScaledVector(clear,distance),look:center,up,
    touchdown:inOrbit?center.clone().addScaledVector(clear,track.near):null,track};
   subject.views[key]={aspect:camera.aspect,pose};
@@ -214,7 +215,7 @@ export function createUniverse(canvas,callbacks){
   const orbit=landingPose(true);
   const push=descentPush(progress);
   const position=orbit.position.clone().lerp(orbit.touchdown,push);
-  const aim=orbit.look.clone().lerp(active.landing,.54*push);
+  const aim=orbit.look.clone().lerp(active.landing,.09*push);
   return makePose({position,look:aim,up:orbit.up},T.MathUtils.lerp(44,39,push));
  }
  function terminalLandingPose(){
@@ -417,10 +418,10 @@ export function createUniverse(canvas,callbacks){
  function finishHome(){pendingDeparture=null;if(active)stash(active);active=null;state='overview';flight=null;returnTrip=null;rocket.visible=false;vapor.visible=false;fade(home,1);layout();snapOverviewPose();callbacks.onReturn();}
  function returnHome({reduced=false}={}){if(state!=='terminal')return;if(active.expansion>0||active.rack.progress>0){pendingDeparture=()=>returnHome({reduced});collapsePlanet();return;}if(active.id==='core'){if(reduced){finishHome();return;}active.rack.closeFile();startReturn();return;}begin('core',{reduced,intent:'overview'});}
  function archivePose(){const b=basis(active.world),s=b.scale;if(active.rack.orbit){
-  const station=landingPose(),center=active.world.group.getWorldPosition(V());
-  const outward=station.position.clone().sub(center).normalize().addScaledVector(station.up,.10).normalize();
+  const center=active.world.group.getWorldPosition(V()),up=active.frame.up;
+  const outward=terminalLandingPose().position.clone().sub(center).normalize();
   const distance=(mobile?Math.max(6.4,1.72/(Math.tan(T.MathUtils.degToRad(20))*camera.aspect)):4.65)*s;
-  return{position:center.clone().addScaledVector(outward,distance),look:center.clone().addScaledVector(station.up,(.10+.29*active.world.hatch.progress)*s),up:station.up};
+  return{position:center.clone().addScaledVector(outward,distance),look:center.clone().addScaledVector(up,.14*s),up};
  }const center=b.site.clone().addScaledVector(b.normal,.13*s);return{position:center.clone().addScaledVector(b.front,(mobile?1.05:.39)*s).addScaledVector(b.normal,(mobile?.48:.28)*s).addScaledVector(b.right,(mobile?.09:.40)*s),look:center,up:b.normal};}
  function expandPlanet(){if(state!=='terminal'||active.expandTarget===1)return;active.expandTarget=1;callbacks.onUnfoldStart?.(true);}
  function collapsePlanet(){if(state!=='terminal')return;active.rack.closeFile();readReady=false;active.expandTarget=0;callbacks.onUnfoldStart?.(false);}
