@@ -7,7 +7,14 @@
   <link rel="modulepreload" href="controller.js?v=40"><link rel="modulepreload" href="opening.js?v=39"><link rel="modulepreload" href="modules.js?v=20">
   <link rel="modulepreload" href="assets/three.core.js"><link rel="modulepreload" href="assets/three.module.js">
   <link rel="modulepreload" href="worlds.js?v=39"><link rel="modulepreload" href="models.js?v=39">
-  <script>window.orbitScene = import('./universe.js?v=39').then(module => ({ module }), error => ({ error }));</script>
+  <script>
+    window.orbitScene = import('./universe.js?v=39').then(module => ({ module }), error => ({ error }));
+    document.addEventListener('click', event => {
+      if (!event.target.closest?.('#opening-skip')) return;
+      if (window.orbitStartup) window.orbitStartup.enter();
+      else document.getElementById('opening').dataset.skipRequested = 'true';
+    });
+  </script>
   <link rel="preload" href="assets/earth-color.jpg" as="image" crossorigin>
   <link rel="preload" href="assets/fonts/Syncopate-Bold.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="fonts-misans.css"><link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="interface.css?v=39"><link rel="stylesheet" href="space.css?v=39"><link rel="stylesheet" href="typography.css"><link rel="stylesheet" href="opening.css?v=39"><link rel="stylesheet" href="refinement.css?v=39">
 </head>
@@ -71,7 +78,6 @@
   <script>
   (() => {
     const opening = document.getElementById('opening');
-    const entry = document.getElementById('opening-skip');
     const label = document.getElementById('opening-entry-label');
     const status = document.getElementById('opening-status');
     const experience = document.getElementById('experience');
@@ -114,6 +120,10 @@
       scene: window.orbitScene,
       requestEntry,
       fail,
+      enter() {
+        if (retry) location.reload();
+        else requestEntry();
+      },
       ready() {
         clearTimers();
         ready = true;
@@ -123,10 +133,7 @@
         opening.dataset.startupReady = 'true';
       }
     };
-    entry.addEventListener('click', () => {
-      if (retry) location.reload();
-      else requestEntry();
-    });
+    if (opening.dataset.skipRequested) requestEntry();
     document.addEventListener('error', event => {
       if (event.target.id === 'orbit-controller') fail('网页脚本加载失败，请重新加载。');
     }, true);
