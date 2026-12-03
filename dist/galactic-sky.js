@@ -28,14 +28,15 @@ export function createGalacticSky(scene,camera,renderer){
     vec3 photograph=texture2D(panorama,panoramaUv).rgb;
     vec3 colour=vec3(0.003,0.004,0.006)+photograph*vec3(0.32,0.35,0.40);
     if(daylight){
-     vec3 blurred=texture2D(panorama,panoramaUv,2.8).rgb;
      const vec3 luma=vec3(0.2126,0.7152,0.0722);
-     float glow=dot(blurred,luma);
-     float dust=pow(clamp(glow*2.65,0.0,1.0),0.65);
-     float stars=clamp((dot(photograph,luma)-glow)*0.12,0.0,0.045);
+     float detail=dot(photograph,luma);
+     float haze=dot(texture2D(panorama,panoramaUv,0.85).rgb,luma);
+     // Grade the wider dust band separately so individual stars retain their shape.
+     float dust=pow(clamp(haze*2.35,0.0,1.0),0.73);
+     float stars=clamp((detail-haze)*0.55,0.0,0.145)+smoothstep(0.26,0.78,detail)*0.105;
      float cool=smoothstep(-0.40,0.80,normalize(panoramaDirection).z);
      vec3 base=mix(vec3(0.891,0.852,0.793),vec3(0.790,0.817,0.777),cool*0.65);
-     colour=mix(base,vec3(0.596,0.574,0.527),dust*0.82)+stars;
+     colour=mix(base,vec3(0.596,0.574,0.527),dust*0.76)+stars;
     }
     gl_FragColor=vec4(colour,opacity);
     #include <colorspace_fragment>
@@ -85,7 +86,8 @@ export function createGalacticSky(scene,camera,renderer){
   startedAt??=now;
   request(preview,now);
   if(maxSize>=4096&&(loadedWidth||now-startedAt>=2500)){
-   const detail=dark&&innerWidth>760&&maxSize>=6000&&!high.attempts?high:standard;
+   const denseDaylight=renderer.domElement.width>=1900&&loadedWidth>=standard.width;
+   const detail=innerWidth>760&&maxSize>=6000&&!high.attempts&&(dark||denseDaylight)?high:standard;
    if(!high.pending)request(detail,now);
   }
   if(loadedWidth)fade=reducedMotion?1:Math.min(1,fade+dt*2.4);

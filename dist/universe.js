@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.js';
-import {createGalacticSky} from './galactic-sky.js?v=43';
+import {createGalacticSky} from './galactic-sky.js?v=45';
 import {createStarship} from './starship.js?v=14';
 import {journeyActuation} from './ship-actuation.js?v=14';
 import {createWorld,DOCK_PRESS} from './worlds.js?v=43';
