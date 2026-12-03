@@ -45,7 +45,7 @@ function launchPad(root,n,up,r,m,isCore){
  });
  put(surface,new T.TubeGeometry(new T.CatmullRomCurve3(points,true),128,.0030,8,true),ink);
  return{pad,surface,width,point:n.clone().multiplyScalar(r+.039),normal:n.clone(),set(signal=0,press=0){
-  edge.emissiveIntensity=signal*1.65;ink.emissiveIntensity=signal*.16;surface.position.y=-DOCK_PRESS*press;
+  edge.emissiveIntensity=signal*1.65;ink.emissiveIntensity=signal*.35;surface.position.y=-DOCK_PRESS*press;
  }};
 }
 export function createWorld(id,{ornaments=true}={}){

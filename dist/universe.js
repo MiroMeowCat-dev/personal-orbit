@@ -2,7 +2,7 @@ import * as T from './assets/three.module.js';
 import {createGalacticSky} from './galactic-sky.js?v=45';
 import {createStarship} from './starship.js?v=14';
 import {journeyActuation} from './ship-actuation.js?v=14';
-import {createWorld,DOCK_PRESS} from './worlds.js?v=43';
+import {createWorld,DOCK_PRESS} from './worlds.js?v=46';
 import {createOrbitArchiveRack} from './orbit-archives.js?v=42';
 import {createOrbitVault} from './orbit-vault.js?v=32';
 import {createIdentityEmblem,OPENING_ORB_RADIUS} from './identity.js?v=22';
@@ -153,7 +153,8 @@ export function createUniverse(canvas,callbacks){
   if(highlighted){
    hoverRing.style.left=`${highlighted.x}px`;
    hoverRing.style.top=`${highlighted.y}px`;
-   hoverRing.style.setProperty('--planet-halo-size',`${highlighted.radius*2+8}px`);
+   const clearance=clamp(highlighted.radius*.16,11,24);
+   hoverRing.style.setProperty('--planet-halo-size',`${highlighted.radius*2+clearance}px`);
   }
   for(const {id,x,y,radius,visible} of planets){
    const label=planetLabels.get(id),w=label.offsetWidth||110,h=label.offsetHeight||32;
@@ -334,9 +335,20 @@ export function createUniverse(canvas,callbacks){
  function dockHotspot(){
   const rect=canvas.getBoundingClientRect(),dock=active.world.dock;
   const position=active.world.group.localToWorld(dock.point.clone());
-  camera.updateMatrixWorld();const p=position.clone().project(camera);
-  const size=rect.height*dock.width*active.world.group.getWorldScale(V()).x/(camera.position.distanceTo(position)*Math.tan(T.MathUtils.degToRad(camera.fov/2)));
-  callbacks.onDockTarget?.({x:(p.x+1)*rect.width/2,y:(1-p.y)*rect.height/2,size:Math.max(46,size),diameter:size});
+  camera.updateMatrixWorld();
+  const screen=point=>{
+   point.project(camera);
+   return new T.Vector2((point.x+1)*rect.width/2,(1-point.y)*rect.height/2);
+  };
+  const center=screen(position);
+  // Project the two surface axes to match the signal to the pad's angle and foreshortening.
+  const across=screen(dock.pad.localToWorld(V(dock.width,.039,0))).sub(center);
+  const along=screen(dock.pad.localToWorld(V(0,.039,dock.width))).sub(center);
+  const xx=across.x**2+along.x**2, yy=across.y**2+along.y**2;
+  const xy=across.x*across.y+along.x*along.y,spread=Math.hypot(xx-yy,2*xy);
+  const width=2*Math.sqrt((xx+yy+spread)/2);
+  const height=2*Math.sqrt(Math.max(0,(xx+yy-spread)/2));
+  callbacks.onDockTarget?.({x:center.x,y:center.y,size:Math.max(46,width+8),width,height,angle:.5*Math.atan2(2*xy,xx-yy)});
  }
  function land(){
   if(state!=='station-orbit')return;
@@ -350,7 +362,8 @@ export function createUniverse(canvas,callbacks){
    const point=f.orbit.frame(f.angle);
    rocket.position.copy(point.position);rocket.quaternion.copy(point.quaternion);
    ship.update(clock,0,false,{...ORBIT_POWER,gear:0,dt});
-   const pulse=reducedMotion?.86:.82+.18*Math.sin((interactionClock-f.dockedAt)*3.1);
+   const phase=(interactionClock-f.dockedAt)*TAU/1.95;
+   const pulse=reducedMotion?.97:.59+.58*(.5+.5*Math.cos(phase))**2;
    const highlighted=Number(callbacks.isDockHighlighted?.()??false);
    dockFeedback=reducedMotion?highlighted:T.MathUtils.lerp(dockFeedback,highlighted,1-Math.exp(-dt*18));
    f.dockSignal=pulse+dockFeedback*.48;

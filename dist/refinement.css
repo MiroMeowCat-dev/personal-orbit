@@ -21,19 +21,65 @@ body.archive-opened #archive-panel:before{display:none}.archive-close{position:a
 .research-entry dt{font-weight:600;margin-top:12px}
 .research-entry dd{margin:0}
 .research-entry a{text-decoration:underline;text-underline-offset:.22em}
-#landing-target{position:absolute;z-index:15;transform:translate(-50%,-50%);border-radius:50%;background:transparent}
-#landing-target:focus-visible{outline:1px solid var(--signal);outline-offset:3px}
+#experience{--interaction-brass:#966d43;--interaction-light:#fff1cd}
+[data-theme=dark] #experience{--interaction-brass:#edbf80;--interaction-light:#ffe4b1}
+#landing-target{position:absolute;z-index:15;transform:translate(-50%,-50%);border-radius:50%;background:transparent;cursor:pointer}
+#landing-target:focus-visible{outline:none}
 #universe-canvas.planet-target,#universe-canvas.planet-target:active{cursor:pointer}
-#planet-hover-ring{position:absolute;width:var(--planet-halo-size,0px);height:var(--planet-halo-size,0px);transform:translate(-50%,-50%);border:1px solid var(--signal);border-radius:50%;opacity:0;pointer-events:none;transition:opacity .18s ease}
-#planet-hover-ring.visible{opacity:.72}
-#planet-hover-ring.pressed{opacity:1}
-.planet-label strong>span{display:inline-block;transition:transform .18s ease,opacity .18s ease}
-.planet-label:is(.planet-highlighted,:hover,:focus-visible) strong{color:var(--signal)}
-.planet-label:is(.planet-highlighted,:hover,:focus-visible) strong>span{transform:translate(2px,-2px);opacity:1}
-#landing-target::after{content:"";position:absolute;left:50%;top:50%;width:calc(var(--dock-diameter,100%) + 8px);height:calc(var(--dock-diameter,100%) * .89 + 8px);transform:translate(-50%,-50%);border:1px solid var(--signal);border-radius:50%;opacity:0;pointer-events:none;transition:opacity .18s ease}
-#landing-target:is(:active,:focus-visible)::after{opacity:.88}
-@media(hover:hover){#landing-target:hover::after{opacity:.75}}
-@media(prefers-reduced-motion:reduce){#planet-hover-ring,.planet-label strong>span,#landing-target::after{transition:none}}
+#planet-hover-ring{
+ position:absolute;width:var(--planet-halo-size,0px);aspect-ratio:1;
+ transform:translate(-50%,-50%) scale(.97);opacity:0;pointer-events:none;
+ transition:opacity .22s ease,transform .30s cubic-bezier(.2,.75,.3,1);
+}
+#planet-hover-ring::before,#planet-hover-ring::after{
+ content:"";position:absolute;border-radius:50%;inset:0;
+}
+#planet-hover-ring::before{
+ inset:-4px;border:1px solid color-mix(in srgb,var(--interaction-brass) 29%,transparent);
+ box-shadow:0 0 10px color-mix(in srgb,var(--interaction-brass) 22%,transparent);
+}
+#planet-hover-ring::after{
+ background:conic-gradient(from -57deg,var(--interaction-brass),transparent 96deg,transparent 172deg,var(--interaction-brass) 180deg,transparent 267deg,transparent 352deg,var(--interaction-brass));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 1.65px),#000 calc(100% - .9px) 99.75%,transparent);
+ transform:rotate(-11deg);transition:transform .36s cubic-bezier(.2,.75,.3,1);
+}
+#planet-hover-ring.visible{opacity:.92;transform:translate(-50%,-50%) scale(1)}
+#planet-hover-ring.visible::after{transform:rotate(0)}
+#planet-hover-ring.pressed{opacity:1;transform:translate(-50%,-50%) scale(.97)}
+.planet-label::after{
+ content:"";position:absolute;left:12px;right:12px;bottom:2px;height:1px;
+ background:linear-gradient(90deg,transparent,var(--interaction-brass),transparent);
+ opacity:0;transform:scaleX(.45);transition:opacity .20s ease,transform .26s ease;
+}
+.planet-label strong>span{display:inline-block;transition:transform .24s ease,opacity .24s ease}
+.planet-label:is(.planet-highlighted,:hover,:focus-visible){background:transparent;box-shadow:none;backdrop-filter:none}
+.planet-label:is(.planet-highlighted,:hover,:focus-visible)::after{opacity:.85;transform:scaleX(1)}
+.planet-label:is(.planet-highlighted,:hover,:focus-visible) strong>span{color:var(--interaction-brass);transform:translate(3px,-2px);opacity:1}
+.dock-signal{
+ position:absolute;left:50%;top:50%;width:calc(var(--dock-width,26px) + 8px);height:calc(var(--dock-height,18px) + 8px);
+ transform:translate(-50%,-50%) rotate(var(--dock-angle,0rad));pointer-events:none;
+}
+.dock-signal::before,.dock-signal::after{content:"";position:absolute;inset:0;border-radius:50%}
+.dock-signal::before{
+ border:1px solid var(--interaction-brass);box-shadow:0 0 11px color-mix(in srgb,var(--interaction-light) 75%,transparent);
+ animation:dock-radiance 1.95s cubic-bezier(.18,.62,.32,1) infinite;
+}
+.dock-signal::after{
+ border:1px solid var(--interaction-brass);opacity:.78;
+ box-shadow:0 0 0 1px color-mix(in srgb,var(--interaction-light) 80%,transparent),0 0 8px var(--interaction-light);
+ transition:opacity .20s ease,box-shadow .20s ease;
+}
+#landing-target:is(:active,:focus-visible) .dock-signal::after{opacity:1;box-shadow:0 0 0 2px var(--interaction-light),0 0 14px var(--interaction-light)}
+@media(hover:hover){#landing-target:hover .dock-signal::after{opacity:1;box-shadow:0 0 0 2px var(--interaction-light),0 0 14px var(--interaction-light)}}
+@keyframes dock-radiance{
+ 0%{opacity:.88;transform:scale(.99)}
+ 70%,100%{opacity:0;transform:scale(1.53)}
+}
+body[data-reduced-motion] .dock-signal::before{animation:none;opacity:.5}
+@media(prefers-reduced-motion:reduce){
+ #planet-hover-ring,#planet-hover-ring::after,.planet-label::after,.planet-label strong>span,.dock-signal::after{transition:none}
+ .dock-signal::before{animation:none;opacity:.5}
+}
 body:is([data-view=station-orbit],[data-view=descent]) :is(.coordinate-grid,#interaction-hint,#location-code,.pill-divider){display:none}
 body:is([data-view=station-orbit],[data-view=descent]) .system-tools{visibility:hidden}
 

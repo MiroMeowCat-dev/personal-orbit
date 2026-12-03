@@ -10,6 +10,10 @@ const reducedQuery=matchMedia('(prefers-reduced-motion: reduce)'),hoverQuery=mat
 let preferences={reduced:reducedQuery.matches,paused:reducedQuery.matches,theme:'light'};
 try{preferences={...preferences,...JSON.parse(localStorage.getItem('miro-orbit-v8')||'{}')};}catch{}
 function savePreferences(){try{localStorage.setItem('miro-orbit-v8',JSON.stringify(preferences));}catch{}}
+function applyReducedMotion(){
+ document.body.toggleAttribute('data-reduced-motion',preferences.reduced);
+ engine.setReduced(preferences.reduced);
+}
 const toast=message=>{clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').classList.add('show');toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),2600);};
 function setView(next){view=next;document.body.dataset.view=next;landingTarget.hidden=next!=='station-orbit';$('#overview-ui').hidden=next!=='overview';$('#flight-ui').hidden=next!=='flight';$('#terminal').hidden=next!=='terminal';$('#experience').classList.toggle('terminal-active',next==='terminal');}
 function archivePanel(open,notify=true){document.body.classList.remove('reader-switching');$('#archive-panel').hidden=!open;document.body.classList.toggle('archive-opened',open);$('#archive-open').setAttribute('aria-expanded',String(open));if(!open&&notify)engine.closeArchive();}
@@ -19,7 +23,14 @@ const callbacks={
  onJourney:({from,to,returning,simple})=>{const a=getModule(from),b=getModule(to);document.body.dataset.destination=to;document.body.dataset.flightPhase=simple?'core':'prepare';setView('flight');$('#location-label').textContent=returning?'返航核心':'航程进行中';$('#location-code').textContent=`${a.code} → ${b.code}`;$('#flight-route').textContent=simple?'IDENTITY CORE / INTERIOR ACCESS':`${a.code} → ${b.code}`;$('#flight-destination').textContent=`DESTINATION / ${b.code}`;$('#flight-percent').textContent='00%';$('#flight-progress-fill').style.width='0%';},
  onProgress:({phase,progress})=>{document.body.dataset.flightPhase=phase;$('#flight-percent').textContent=`${Math.round(progress*100).toString().padStart(2,'0')}%`;$('#flight-progress-fill').style.width=`${progress*100}%`;},
  onOrbit:id=>{setView('station-orbit');$('#location-label').textContent=getModule(id).name;$('#location-code').textContent='';$('#interaction-hint').textContent='';},
- onDockTarget:({x,y,size,diameter})=>{landingTarget.style.left=x+'px';landingTarget.style.top=y+'px';landingTarget.style.width=landingTarget.style.height=size+'px';landingTarget.style.setProperty('--dock-diameter',diameter+'px');},
+ onDockTarget:({x,y,size,width,height,angle})=>{
+  landingTarget.style.left=x+'px';
+  landingTarget.style.top=y+'px';
+  landingTarget.style.width=landingTarget.style.height=size+'px';
+  landingTarget.style.setProperty('--dock-width',width+'px');
+  landingTarget.style.setProperty('--dock-height',height+'px');
+  landingTarget.style.setProperty('--dock-angle',angle+'rad');
+ },
  isDockHighlighted:()=>landingTarget.matches(':focus-visible,:active')||(hoverQuery.matches&&landingTarget.matches(':hover')),
  onDescent:()=>setView('descent'),
  onArrival:(id,meta)=>{setExpansionUI('intact');current=id;fileMeta=meta||null;tabIndex=meta?.category||0;setView('terminal');renderTerminal();},
@@ -45,7 +56,7 @@ const module=await startup.loadScene();
 try{
  engine=module.createUniverse($('#universe-canvas'),callbacks);
  engine.setTheme(preferences.theme);
- engine.setReduced(preferences.reduced);
+ applyReducedMotion();
  engine.beginIntro();
  await engine.firstFrame;
 }catch(error){
@@ -99,10 +110,10 @@ $('#theme-toggle').addEventListener('click',()=>setTheme(preferences.theme==='da
 $('#glass-toggle').addEventListener('click',event=>{const button=event.currentTarget;const clear=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(clear));button.textContent=clear?'清晰玻璃':'磨砂玻璃';engine.setGlass(clear);});
 const dialog=$('#detail-dialog');function openDialog(html,label){$('#dialog-content').innerHTML=html;dialog.setAttribute('aria-label',label);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;}function message(code,title,paragraphs,extra=''){openDialog(`<div class="dialog-body"><p class="micro">${escapeHTML(code)}</p><h2>${escapeHTML(title)}</h2>${paragraphs.map(p=>`<p>${escapeHTML(p)}</p>`).join('')}${extra}</div>`,title);}
 $('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))dialog.close();});
-function settings(){openDialog(`<div class="dialog-body"><p class="micro">DISPLAY / MOTION PREFERENCES</p><h2>选择你的探索方式。</h2><div class="setting-row"><span><strong>简化旅程</strong><small>跳过火箭飞行和推进镜头，直接进入档案。<br>适合偏好减少动态效果的访客。</small></span><button id="reduce-setting" aria-pressed="${preferences.reduced}">${preferences.reduced?'已开启':'已关闭'}</button></div><div class="setting-row"><span><strong>轨道动画</strong><small>控制星系的缓慢公转和自转。<br>暂停后仍可拖动、访问全部模块。</small></span><button id="motion-setting" aria-pressed="${!preferences.paused}">${preferences.paused?'已暂停':'运行中'}</button></div><p>不自动播放声音。显示偏好只保存在当前浏览器。</p></div>`,'显示与动画设置');$('#reduce-setting').addEventListener('click',()=>{preferences.reduced=!preferences.reduced;engine.setReduced(preferences.reduced);savePreferences();settings();});$('#motion-setting').addEventListener('click',()=>{preferences.paused=!preferences.paused;motionButton();savePreferences();settings();});}
+function settings(){openDialog(`<div class="dialog-body"><p class="micro">DISPLAY / MOTION PREFERENCES</p><h2>选择你的探索方式。</h2><div class="setting-row"><span><strong>简化旅程</strong><small>跳过火箭飞行和推进镜头，直接进入档案。<br>适合偏好减少动态效果的访客。</small></span><button id="reduce-setting" aria-pressed="${preferences.reduced}">${preferences.reduced?'已开启':'已关闭'}</button></div><div class="setting-row"><span><strong>轨道动画</strong><small>控制星系的缓慢公转和自转。<br>暂停后仍可拖动、访问全部模块。</small></span><button id="motion-setting" aria-pressed="${!preferences.paused}">${preferences.paused?'已暂停':'运行中'}</button></div><p>不自动播放声音。显示偏好只保存在当前浏览器。</p></div>`,'显示与动画设置');$('#reduce-setting').addEventListener('click',()=>{preferences.reduced=!preferences.reduced;applyReducedMotion();savePreferences();settings();});$('#motion-setting').addEventListener('click',()=>{preferences.paused=!preferences.paused;motionButton();savePreferences();settings();});}
 $('#settings-button').addEventListener('click',settings);$('#colophon-button').addEventListener('click',()=>message('COLOPHON / PERSONAL ORBIT OS','关于这片个人星系。',['为 MiroMeowCat 的生活、AI 创作、学校实验室与技能、成长和社交而建。','照片为明确标注的视觉示例。研究与技能可在实验室档案查看。实习和部分账号资料待补充。','星系、火箭、主题模型与航行镜头使用 Three.js 独立实现。'],'<p>终端视觉研究参考：<a href="https://github.com/LBEILC/RhineLabUI" target="_blank" rel="noopener noreferrer">LBEILC / RhineLabUI</a>。标志、三维场景、开场与拆解动效为本站设计。</p><p><a href="assets/THREE-LICENSE.txt" target="_blank" rel="noopener noreferrer">Three.js · MIT License</a> · 示例照片来自 Unsplash。</p><p>字体：<a href="assets/fonts/MiSans-license.pdf" target="_blank" rel="noopener noreferrer">MiSans</a> · <a href="assets/fonts/Syncopate-LICENSE.txt" target="_blank" rel="noopener noreferrer">Syncopate / Apache 2.0</a>。</p>'));
 document.addEventListener('keydown',event=>{if(document.getElementById('experience').inert||dialog.open||event.defaultPrevented)return;if(view==='terminal'&&['ArrowLeft','ArrowRight'].includes(event.key)&&!event.target.closest('#document-tabs')){event.preventDefault();engine.stepArchive(event.key==='ArrowRight'?1:-1);return;}if(view==='station-orbit'&&event.key==='Enter'&&!event.target.closest('button,a,input')){event.preventDefault();engine.land();return;}if(view==='terminal'&&event.key==='Enter'&&!event.target.closest('button,a,input')){engine.openArchive();return;}if(event.key==='Escape'){if(!$('#archive-panel').hidden){archivePanel(false);return;}if(!$('#system-directory').hidden){closeDirectory();return;}returnHome();return;}if(event.target.closest('input,textarea,[contenteditable]'))return;if(/^[0-5]$/.test(event.key)){lastTrigger=document.querySelector(`button[data-destination="${modules[Number(event.key)].id}"]`);navigate(modules[Number(event.key)].id);}});
-reducedQuery.addEventListener('change',()=>{preferences.reduced=reducedQuery.matches;engine.setReduced(preferences.reduced);if(reducedQuery.matches){preferences.paused=true;motionButton();if(view==='flight')engine.skip();}savePreferences();});
+reducedQuery.addEventListener('change',()=>{preferences.reduced=reducedQuery.matches;applyReducedMotion();if(reducedQuery.matches){preferences.paused=true;motionButton();if(view==='flight')engine.skip();}savePreferences();});
 function clock(){const time=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());$('#archive-clock').textContent=`${time} / UTC+08:00`;}
 clock();setInterval(clock,1000);
 fetch('site-data.json').then(response=>{if(!response.ok)throw Error('Data unavailable');return response.json();}).then(value=>{data=value;if(view==='terminal')renderTerminal();}).catch(()=>{toast('社交资料暂未加载，可稍后刷新重试。');});
