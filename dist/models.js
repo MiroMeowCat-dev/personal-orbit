@@ -3,10 +3,11 @@ import * as T from './assets/three.module.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const TAU=Math.PI*2;
 const textureCache=new Map();
-const imageLoader=new T.TextureLoader();
-const [earthColor,moonColor,moonHeight]=await Promise.all(['earth-color.jpg','moon-color.jpg','moon-height.jpg'].map(name=>imageLoader.loadAsync(new URL(`./assets/${name}`,import.meta.url).href).catch(()=>null)));
-for(const texture of [earthColor,moonColor])if(texture){texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;}
-if(moonHeight)moonHeight.anisotropy=4;
+const earthColor=new T.TextureLoader().loadAsync(new URL('./assets/earth-color.jpg',import.meta.url).href).then(texture=>{
+ texture.colorSpace=T.SRGBColorSpace;
+ texture.anisotropy=4;
+ return texture;
+},()=>null);
 const P={ceramic:0xd9d8cc,titanium:0x8b9693,graphite:0x253334,bronze:0xaa8660,teal:0x4d8f96,violet:0x8e80ac};
 function physical(color,metalness=.0,roughness=.4,extra={}){return new T.MeshPhysicalMaterial({color,metalness,roughness,clearcoat:.15,clearcoatRoughness:.3,envMapIntensity:.62,...extra});}
 function glass(color){return physical(color,.05,.10,{transparent:true,opacity:.17,depthWrite:false,clearcoat:.6,clearcoatRoughness:.12,envMapIntensity:.32,side:T.DoubleSide});}
@@ -90,7 +91,9 @@ export function createModel(id){
   const rear=sub(V(0,0,-.83));lathe(rear,[[.28,-.10],[.39,-.10],[.45,-.06],[.45,.03],[.34,.08],[.28,.06]],titanium);boltCircle(rear,.37,.06,8,.025,bronze);part(rear,V(0,0,-.25));
   badge(group,'MM-C / IDENTITY',.38,.09,V(0,-.64,.72));for(const s of [-1,1])roundedPlate(group,.05,.20,.02,.02,dark,V(s*.76,-.18,.60));radius=1.27;
  }else if(id==='life'){
-  const globe=sub();const maps=planetMaps('terra');ball(globe,.418,physical(0xffffff,.035,.68,{...maps,map:earthColor||maps.map,bumpScale:earthColor?.001:.014,clearcoat:.08}),V(),80);part(globe,V(0,0,-.18));rotators.push({mesh:globe,axis:'y',speed:.035});fresnelShell(group,.433,0x7cbcc6,.22);
+  const globe=sub(),material=physical(0xffffff,.035,.68,{...planetMaps('terra'),bumpScale:.014,clearcoat:.08});
+  earthColor.then(texture=>{if(texture){material.map=texture;material.bumpScale=.001;material.needsUpdate=true;}});
+  ball(globe,.418,material,V(),80);part(globe,V(0,0,-.18));rotators.push({mesh:globe,axis:'y',speed:.035});fresnelShell(group,.433,0x7cbcc6,.22);
   // The camera is a free traveller. Its orbit is a motion, never a visible hoop.
   const traveller=sub();traveller.rotation.y=.83;part(traveller,V(.22,.12,.15));
   const camera=new T.Group();traveller.add(camera);camera.position.set(.625,.055,0);camera.rotation.set(-.18,-.40,-.23);

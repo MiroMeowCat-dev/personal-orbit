@@ -38,7 +38,6 @@ body:is([data-view=station-orbit],[data-view=descent]) :is(.coordinate-grid,#int
 body:is([data-view=station-orbit],[data-view=descent]) .system-tools{visibility:hidden}
 
 #sky-credit{display:none}
-.flat-mode #universe-canvas{visibility:hidden;pointer-events:none}
 [data-theme=dark]:root{
  --paper:#080c16;--ink:#ececf3;--muted:#b8c1d2;--line:#a9b6d944;
  --panel:#151d2cec;--glass:#151e2e80;--glass-line:#a9b6d947;
@@ -58,7 +57,7 @@ body:is([data-view=station-orbit],[data-view=descent]) .system-tools{visibility:
 [data-theme=dark] .overview-register{box-shadow:0 14px 38px #02050e88}
 [data-theme=dark] .planet-label strong{text-shadow:0 1px 2px #03050e,0 0 5px #03050e,0 0 10px #03050e}
 [data-theme=dark] .location-pill .signal-dot{box-shadow:0 0 7px #efc6898a}
-[data-theme=dark] body:not(.flat-mode) #sky-credit{
+[data-theme=dark] #sky-credit{
  display:block;position:absolute;right:0;bottom:16px;color:#b8c1d2;
  font:10px/1.4 var(--sans);text-decoration:underline;text-underline-offset:3px;
 }

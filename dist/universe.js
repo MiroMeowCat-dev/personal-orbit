@@ -2,11 +2,11 @@ import * as T from './assets/three.module.js';
 import {createGalacticSky} from './galactic-sky.js?v=37';
 import {createStarship} from './starship.js?v=14';
 import {journeyActuation} from './ship-actuation.js?v=14';
-import {createWorld,DOCK_PRESS} from './worlds.js?v=32';
+import {createWorld,DOCK_PRESS} from './worlds.js?v=39';
 import {createOrbitArchiveRack} from './orbit-archives.js?v=38';
 import {createOrbitVault} from './orbit-vault.js?v=32';
 import {createIdentityEmblem,OPENING_ORB_RADIUS} from './identity.js?v=22';
-import {OPENING_TIMING,openingReveal} from './opening.js?v=38';
+import {OPENING_TIMING,openingReveal} from './opening.js?v=39';
 import {orbitalElements,orbitalPosition,orbitalMean} from './orbits.js?v=19';
 import {setupStudio} from './studio.js';
 import {createJourneyPath,ease} from './journey.js?v=33';
@@ -607,7 +607,8 @@ export function createUniverse(canvas,callbacks){
   label.addEventListener('focus',()=>{if(label.matches(':focus-visible'))focusedPlanet=id;});
   label.addEventListener('blur',()=>{if(focusedPlanet===id)focusedPlanet=null;});
  }
- let sceneAvailable=true;
+ let sceneAvailable=true,resolveFirstFrame,rejectFirstFrame;
+ const firstFrame=new Promise((resolve,reject)=>{resolveFirstFrame=resolve;rejectFirstFrame=reject;});
  const resizeObserver=new ResizeObserver(()=>{
   if(!sceneAvailable)return;
   try{resize();}catch(error){stopScene(error);}
@@ -617,11 +618,18 @@ export function createUniverse(canvas,callbacks){
   sceneAvailable=false;
   cancelAnimationFrame(request);
   resizeObserver.disconnect();
-  callbacks.onUnavailable?.(error);
+  if(rejectFirstFrame)rejectFirstFrame(error);
+  else callbacks.onUnavailable?.(error);
  }
  function frame(t){
   if(!sceneAvailable)return;
-  try{renderFrame(t);}catch(error){stopScene(error);}
+  try{
+   renderFrame(t);
+   if(resolveFirstFrame){
+    resolveFirstFrame();
+    resolveFirstFrame=rejectFirstFrame=null;
+   }
+  }catch(error){stopScene(error);}
  }
  document.addEventListener('visibilitychange',()=>{
   cancelAnimationFrame(request);
@@ -629,5 +637,5 @@ export function createUniverse(canvas,callbacks){
  });
  canvas.addEventListener('webglcontextlost',()=>stopScene());
  layout();resize();resizeObserver.observe(canvas.parentElement);request=requestAnimationFrame(frame);
- return{travel,beginIntro,setIntroTime:seconds=>introTime=seconds,endIntro,collapsePlanet,skip:arrive,land,cancel:restore,returnHome,setTheme:value=>{theme=value;renderer.toneMappingExposure=theme==='dark'?1.0:1.03;studio.ambient.intensity=theme==='dark'?.62:.90;studio.rim.intensity=theme==='dark'?2.27:2.0;sky.material.color.setHex(theme==='dark'?0xffffff:0x565548);for(const o of orbits.values()){o.orbit.material.color.setHex(theme==='dark'?0x8cb9b8:0x9d9e92);o.trail.material.color.setHex(theme==='dark'?0xb9ccb7:0x9b7247);}},setReduced:v=>reducedMotion=v,setPaused:v=>paused=v,zoom:amount=>{zoom=clamp(zoom+amount*.035,.82,1.35);},reset:()=>{orbitYaw=0;orbitPitch=0;zoom=1;fitKey="";},setGlass:clear=>active?.rack.setGlass(clear),setAssembly:()=>{},stepArchive:delta=>{if(active?.expansion===1)active.rack.step(delta);},selectArchive:index=>{if(active?.expansion===1)active.rack.select(index);},openArchive:()=>{if(active){if(active.expansion<1){expandPlanet();return;}readReady=false;active.rack.openFile();}},closeArchive:()=>{active?.rack.closeFile();readReady=false;}};
+ return{firstFrame,travel,beginIntro,setIntroTime:seconds=>introTime=seconds,endIntro,collapsePlanet,skip:arrive,land,cancel:restore,returnHome,setTheme:value=>{theme=value;renderer.toneMappingExposure=theme==='dark'?1.0:1.03;studio.ambient.intensity=theme==='dark'?.62:.90;studio.rim.intensity=theme==='dark'?2.27:2.0;sky.material.color.setHex(theme==='dark'?0xffffff:0x565548);for(const o of orbits.values()){o.orbit.material.color.setHex(theme==='dark'?0x8cb9b8:0x9d9e92);o.trail.material.color.setHex(theme==='dark'?0xb9ccb7:0x9b7247);}},setReduced:v=>reducedMotion=v,setPaused:v=>paused=v,zoom:amount=>{zoom=clamp(zoom+amount*.035,.82,1.35);},reset:()=>{orbitYaw=0;orbitPitch=0;zoom=1;fitKey="";},setGlass:clear=>active?.rack.setGlass(clear),setAssembly:()=>{},stepArchive:delta=>{if(active?.expansion===1)active.rack.step(delta);},selectArchive:index=>{if(active?.expansion===1)active.rack.select(index);},openArchive:()=>{if(active){if(active.expansion<1){expandPlanet();return;}readReady=false;active.rack.openFile();}},closeArchive:()=>{active?.rack.closeFile();readReady=false;}};
 }

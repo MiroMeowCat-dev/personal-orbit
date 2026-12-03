@@ -9,3 +9,11 @@ html body.intro-active .scene-surface::after{content:"";position:absolute;inset:
 
 .opening[data-stage=unfold] .opening-brand,.opening[data-stage=unfold] .opening-footer{opacity:var(--opening-ui,1);transition:none}
 .opening.finished .opening-brand,.opening.finished .opening-footer,.opening.finished .opening-skip{visibility:hidden}
+.opening-entry{position:absolute;right:4%;top:56px;display:grid;justify-items:end}
+.opening-entry .opening-skip{position:static}
+.opening-entry #opening-entry-label{font:inherit}
+#opening-status{margin:8px 0 0;font:400 11px/1.5 var(--sans);color:inherit;opacity:.72}
+.opening.finished .opening-entry{visibility:hidden}
+.opening[data-startup=failed]{background:var(--mark-paper)}
+.opening[data-startup=failed] #opening-state{visibility:hidden}
+@media(max-width:760px){.opening-entry{right:6%;top:28px}}

@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.js';
-import {createModel} from './models.js';
+import {createModel} from './models.js?v=39';
 import {addCoreSignature,createCoreShellMaterial,CORE_DOCK_NORMAL,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=31';
 import {identityPoint} from './identity.js';
 import {addWorldSignature} from './world-signatures.js';
@@ -57,7 +57,18 @@ export function createWorld(id,{ornaments=true}={}){
  const skinRotation=isCore?new T.Quaternion().setFromUnitVectors(Y,CORE_HULL_AXIS):q,skin=isCore?new T.Group():shell;
  if(isCore){skin.name='core-hull-axis';skin.quaternion.copy(q).invert().multiply(skinRotation);shell.add(skin);}
  const bodyMaterial=isCore?createCoreShellMaterial(skinRotation):mat(colours[id],id==='ai'?.42:.12,id==='journey'?.74:.45,{map:paint(id)});
- let disposed=false;if(id==='life'&&typeof document!=='undefined'){bodyMaterial.color.set(0xffffff);bodyMaterial.map=new T.TextureLoader().load(new URL('./assets/earth-color.jpg',import.meta.url).href,t=>{if(disposed)t.dispose();else{t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;bodyMaterial.needsUpdate=true;}});}
+ let disposed=false;
+ if(id==='life'&&typeof document!=='undefined'){
+  new T.TextureLoader().load(new URL('./assets/earth-color.jpg',import.meta.url).href,texture=>{
+   if(disposed){texture.dispose();return;}
+   texture.colorSpace=T.SRGBColorSpace;
+   texture.anisotropy=4;
+   bodyMaterial.map?.dispose();
+   bodyMaterial.map=texture;
+   bodyMaterial.color.set(0xffffff);
+   bodyMaterial.needsUpdate=true;
+  },undefined,()=>{});
+ }
  const hatchAngle=isCore?CORE_HULL_CUT:HATCH_ANGLE;
  const body=put(skin,spherePanel(radius,hatchAngle,Math.PI,0,TAU,64,128,.035,{smoothSkin:isCore}),bodyMaterial);body.name='continuous-world-shell';
  const hatch=createFloatingShell(skin,m,{radius,angle:hatchAngle,material:id==='lab'?m.white:bodyMaterial,smoothSkin:isCore});

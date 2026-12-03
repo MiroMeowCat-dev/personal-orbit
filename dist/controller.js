@@ -1,10 +1,9 @@
-import {createOpening} from './opening.js?v=38';
-import {createFlatUniverse} from './flat-universe.js';
+import {createOpening} from './opening.js?v=39';
 import { modules, getModule, renderArchive, escapeHTML } from './modules.js?v=20';
 const $=selector=>document.querySelector(selector);
 const landingTarget=$('#landing-target');
-const openingOverlay=$('#opening'),openingSkip=$('#opening-skip');
-let engine,finishOpening=()=>{};
+const startup=window.orbitStartup;
+let engine;
 let current='core',tabIndex=0,view='overview',lastTrigger=null,toastTimer,fileMeta=null;
 let data={name:'MiroMeowCat',contactEmail:'',socials:[]};
 const reducedQuery=matchMedia('(prefers-reduced-motion: reduce)'),hoverQuery=matchMedia('(hover:hover)');
@@ -33,41 +32,30 @@ const callbacks={
  onArchiveOpen:(index,meta)=>{document.body.classList.remove('reader-switching');tabIndex=index;fileMeta=meta||null;syncArchiveSelection();archivePanel(true);},
  onFocus:id=>{const m=getModule(id);$('#focus-code').textContent=`${m.index} / ${m.code}`;$('#focus-name').textContent=id==='core'?'MiroMeowCat':m.name;$('#focus-tagline').textContent=m.tagline;},
  onReturn:()=>{setExpansionUI('intact');archivePanel(false);setView('overview');document.body.dataset.destination='';$('#location-label').textContent='星系总览';$('#location-code').textContent='ORBIT / HOME';$('#interaction-hint').textContent='拖动观察 · 点击星球进入 · 0–5 快捷访问';lastTrigger?.focus({preventScroll:true});},
- onUnavailable:enableFlatMode
+ onUnavailable:reportSceneFailure
 };
-function enableFlatMode(error){
- if(document.body.classList.contains('flat-mode'))return;
+function reportSceneFailure(error){
  if(error)console.warn('3D scene unavailable',error);
- engine=createFlatUniverse(callbacks);
- document.body.classList.add('flat-mode');
- $('#engine-fallback').hidden=false;
- $('#intro-replay').hidden=true;
- finishOpening();
- if(view!=='overview')engine.returnHome();
+ opening.stop();
+ startup.fail('3D 星系未能启动，请重新加载。');
 }
-async function loadUniverse(){
- const loading=import('./universe.js?v=38').catch(error=>{
-  console.warn('3D scene failed to load',error);
-  return null;
- });
- let timer,skip;
- const bypass=new Promise(resolve=>{
-  skip=()=>resolve(null);
-  timer=setTimeout(skip,8500);
-  openingSkip.addEventListener('click',skip,{once:true});
-  if(openingOverlay.dataset.skipRequested)skip();
- });
- try{
-  const module=await Promise.race([loading,bypass]);
-  if(module)engine=module.createUniverse($('#universe-canvas'),callbacks);
- }catch(error){enableFlatMode(error);}
- finally{
-  clearTimeout(timer);
-  openingSkip.removeEventListener('click',skip);
- }
- if(!engine)enableFlatMode();
+const opening=createOpening(()=>engine,()=>preferences.reduced,startup,reportSceneFailure);
+const {module,error}=await startup.scene;
+if(error){
+ opening.stop();
+ startup.fail('星系资源加载失败，请重新加载。');
+ throw error;
 }
-await loadUniverse();
+try{
+ engine=module.createUniverse($('#universe-canvas'),callbacks);
+ engine.setTheme(preferences.theme);
+ engine.setReduced(preferences.reduced);
+ engine.beginIntro();
+ await engine.firstFrame;
+}catch(error){
+ reportSceneFailure(error);
+ throw error;
+}
 function setExpansionUI(state){document.body.dataset.planetState=state;const expanded=state==='expanded';$('.archive-browser').hidden=!expanded;document.body.classList.toggle('planet-expanded',expanded);document.body.classList.toggle('planet-unfolding',['unfolding','closing'].includes(state));$('#archive-open').hidden=['unfolding','closing'].includes(state);$('#archive-open-label').textContent=expanded?'阅读档案':'打开档案';$('#planet-reassemble').hidden=!expanded;$('#assembly-toggle').hidden=true;$('#interaction-hint').textContent='';}
 function navigate(id){
  closeDirectory();if(!modules.some(m=>m.id===id)||['flight','station-orbit','descent','return'].includes(view)||(view==='terminal'&&id===current))return;archivePanel(false);engine.travel(id,{reduced:preferences.reduced});
@@ -117,15 +105,12 @@ $('#assembly-toggle').addEventListener('click',event=>{const button=event.curren
 const dialog=$('#detail-dialog');function openDialog(html,label){$('#dialog-content').innerHTML=html;dialog.setAttribute('aria-label',label);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;}function message(code,title,paragraphs,extra=''){openDialog(`<div class="dialog-body"><p class="micro">${escapeHTML(code)}</p><h2>${escapeHTML(title)}</h2>${paragraphs.map(p=>`<p>${escapeHTML(p)}</p>`).join('')}${extra}</div>`,title);}
 $('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))dialog.close();});
 function settings(){openDialog(`<div class="dialog-body"><p class="micro">DISPLAY / MOTION PREFERENCES</p><h2>选择你的探索方式。</h2><div class="setting-row"><span><strong>简化旅程</strong><small>跳过火箭飞行和推进镜头，直接进入档案。<br>适合偏好减少动态效果的访客。</small></span><button id="reduce-setting" aria-pressed="${preferences.reduced}">${preferences.reduced?'已开启':'已关闭'}</button></div><div class="setting-row"><span><strong>轨道动画</strong><small>控制星系的缓慢公转和自转。<br>暂停后仍可拖动、访问全部模块。</small></span><button id="motion-setting" aria-pressed="${!preferences.paused}">${preferences.paused?'已暂停':'运行中'}</button></div><p>不自动播放声音。显示偏好只保存在当前浏览器。</p></div>`,'显示与动画设置');$('#reduce-setting').addEventListener('click',()=>{preferences.reduced=!preferences.reduced;engine.setReduced(preferences.reduced);savePreferences();settings();});$('#motion-setting').addEventListener('click',()=>{preferences.paused=!preferences.paused;motionButton();savePreferences();settings();});}
-$('#settings-button').addEventListener('click',settings);$('#colophon-button').addEventListener('click',()=>message('COLOPHON / PERSONAL ORBIT OS','关于这片个人星系。',['为 MiroMeowCat 的生活、AI 创作、学校实验室与技能、成长和社交而建。','照片为明确标注的视觉示例。研究与技能可在实验室档案查看。实习和部分账号资料待补充。','星系、火箭、主题模型与航行镜头使用 Three.js 独立实现。三维不可用时，仍可通过目录浏览档案。'],'<p>终端视觉研究参考：<a href="https://github.com/LBEILC/RhineLabUI" target="_blank" rel="noopener noreferrer">LBEILC / RhineLabUI</a>。标志、三维场景、开场与拆解动效为本站设计。</p><p><a href="assets/THREE-LICENSE.txt" target="_blank" rel="noopener noreferrer">Three.js · MIT License</a> · 示例照片来自 Unsplash。</p><p>字体：<a href="assets/fonts/MiSans-license.pdf" target="_blank" rel="noopener noreferrer">MiSans</a> · <a href="assets/fonts/Syncopate-LICENSE.txt" target="_blank" rel="noopener noreferrer">Syncopate / Apache 2.0</a>。</p>'));
-document.addEventListener('keydown',event=>{if(dialog.open||event.defaultPrevented)return;if(view==='terminal'&&['ArrowLeft','ArrowRight'].includes(event.key)&&!event.target.closest('#document-tabs')){event.preventDefault();engine.stepArchive(event.key==='ArrowRight'?1:-1);return;}if(view==='station-orbit'&&event.key==='Enter'&&!event.target.closest('button,a,input')){event.preventDefault();engine.land();return;}if(view==='terminal'&&event.key==='Enter'&&!event.target.closest('button,a,input')){engine.openArchive();return;}if(event.key==='Escape'){if(!$('#archive-panel').hidden){archivePanel(false);return;}if(!$('#system-directory').hidden){closeDirectory();return;}returnHome();return;}if(event.target.closest('input,textarea,[contenteditable]'))return;if(/^[0-5]$/.test(event.key)){lastTrigger=document.querySelector(`button[data-destination="${modules[Number(event.key)].id}"]`);navigate(modules[Number(event.key)].id);}});
+$('#settings-button').addEventListener('click',settings);$('#colophon-button').addEventListener('click',()=>message('COLOPHON / PERSONAL ORBIT OS','关于这片个人星系。',['为 MiroMeowCat 的生活、AI 创作、学校实验室与技能、成长和社交而建。','照片为明确标注的视觉示例。研究与技能可在实验室档案查看。实习和部分账号资料待补充。','星系、火箭、主题模型与航行镜头使用 Three.js 独立实现。'],'<p>终端视觉研究参考：<a href="https://github.com/LBEILC/RhineLabUI" target="_blank" rel="noopener noreferrer">LBEILC / RhineLabUI</a>。标志、三维场景、开场与拆解动效为本站设计。</p><p><a href="assets/THREE-LICENSE.txt" target="_blank" rel="noopener noreferrer">Three.js · MIT License</a> · 示例照片来自 Unsplash。</p><p>字体：<a href="assets/fonts/MiSans-license.pdf" target="_blank" rel="noopener noreferrer">MiSans</a> · <a href="assets/fonts/Syncopate-LICENSE.txt" target="_blank" rel="noopener noreferrer">Syncopate / Apache 2.0</a>。</p>'));
+document.addEventListener('keydown',event=>{if(#experience.inert||dialog.open||event.defaultPrevented)return;if(view==='terminal'&&['ArrowLeft','ArrowRight'].includes(event.key)&&!event.target.closest('#document-tabs')){event.preventDefault();engine.stepArchive(event.key==='ArrowRight'?1:-1);return;}if(view==='station-orbit'&&event.key==='Enter'&&!event.target.closest('button,a,input')){event.preventDefault();engine.land();return;}if(view==='terminal'&&event.key==='Enter'&&!event.target.closest('button,a,input')){engine.openArchive();return;}if(event.key==='Escape'){if(!$('#archive-panel').hidden){archivePanel(false);return;}if(!$('#system-directory').hidden){closeDirectory();return;}returnHome();return;}if(event.target.closest('input,textarea,[contenteditable]'))return;if(/^[0-5]$/.test(event.key)){lastTrigger=document.querySelector(`button[data-destination="${modules[Number(event.key)].id}"]`);navigate(modules[Number(event.key)].id);}});
 reducedQuery.addEventListener('change',()=>{preferences.reduced=reducedQuery.matches;engine.setReduced(preferences.reduced);if(reducedQuery.matches){preferences.paused=true;motionButton();if(view==='flight')engine.skip();}savePreferences();});
 function clock(){const time=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());$('#archive-clock').textContent=`${time} / UTC+08:00`;}
 clock();setInterval(clock,1000);
 fetch('site-data.json').then(response=>{if(!response.ok)throw Error('Data unavailable');return response.json();}).then(value=>{data=value;if(view==='terminal')renderTerminal();}).catch(()=>{toast('社交资料暂未加载，可稍后刷新重试。');});
 history.replaceState(null,'',location.pathname+location.search+'#overview');
 
-engine.setReduced(preferences.reduced);
-openingOverlay.dataset.startupReady='true';
-const opening=createOpening(()=>engine,()=>preferences.reduced||document.body.classList.contains('flat-mode'),enableFlatMode);
-finishOpening=opening.finish;
+opening.startScene();
