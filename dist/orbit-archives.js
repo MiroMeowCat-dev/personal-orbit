@@ -7,8 +7,9 @@ const accents={core:0xc6ab79,life:0x8db8b9,ai:0xad9ac0,lab:0x8ebfb2,journey:0xa3
 const ORBIT_RADIUS=1.32;
 function archiveOrbitPoint(angle,reveal,orbitHeight){
  const t=clamp(reveal,0,1),u=1-t,radius=T.MathUtils.lerp(.20,ORBIT_RADIUS,ease(t));
+ const wave=.042*Math.sin(2*angle+.56)+.012*Math.sin(3*angle-.24);
  // One continuous lofted arc: upward and outward motion overlap, without three separate stops.
- const height=-.20*u*u*u+3*1.40*u*u*t+3*1.10*u*t*t+orbitHeight*t*t*t;
+ const height=-.20*u*u*u+3*1.40*u*u*t+3*1.10*u*t*t+(orbitHeight+wave)*t*t*t;
  return V(Math.sin(angle)*radius,height,Math.cos(angle)*radius);
 }
 export function createOrbitArchiveRack(id,orbitHeight,onSelect,onRetract){
@@ -16,7 +17,7 @@ export function createOrbitArchiveRack(id,orbitHeight,onSelect,onRetract){
  const group=new T.Group();group.name='standing-orbit-archives';const items=[],hits=[],geometries=[],materials=[];
  const guideGeometry=new T.BufferGeometry().setFromPoints(Array.from({length:144},(_,i)=>archiveOrbitPoint(TAU*i/144,1,orbitHeight)));
  const guideMaterial=new T.LineBasicMaterial({color:accents[id],transparent:true,opacity:0,depthWrite:false});
- const guide=new T.LineLoop(guideGeometry,guideMaterial);guide.name='level-archive-orbit';group.add(guide);
+ const guide=new T.LineLoop(guideGeometry,guideMaterial);guide.name='archive-orbit-guide';group.add(guide);
  geometries.push(guideGeometry);materials.push(guideMaterial);
  const mat=(color,metalness=.1,roughness=.45)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness});materials.push(m);return m;};
  const frame=mat(0x9ea99f,.55,.42),paper=mat(0xe5e5dc,.08,.56),ink=mat(0x40574f,.20,.47),accent=mat(accents[id],.5,.33),dark=mat(0x293c36,.2,.5);
