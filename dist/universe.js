@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.js';
-import {createGalacticSky} from './galactic-sky.js';
+import {createGalacticSky} from './galactic-sky.js?v=37';
 import {createStarship} from './starship.js?v=14';
 import {journeyActuation} from './ship-actuation.js?v=14';
 import {createWorld,DOCK_PRESS} from './worlds.js?v=32';
@@ -531,7 +531,7 @@ export function createUniverse(canvas,callbacks){
   }
   const dark=theme==='dark';
   galacticSky.update(dark,backdropOpacity,dt,reducedMotion);
-  sky.material.opacity=(dark?.26:.15)*backdropOpacity;
+  sky.material.opacity=(dark?.16:.15)*backdropOpacity;
   haze.visible=!dark;
   haze.material.opacity=.10*backdropOpacity;
   renderer.render(scene,camera);
@@ -635,5 +635,5 @@ export function createUniverse(canvas,callbacks){
   label.addEventListener('blur',()=>{if(focusedPlanet===id)focusedPlanet=null;});
  }
  new ResizeObserver(resize).observe(canvas.parentElement);document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(request);if(!document.hidden){last=performance.now();request=requestAnimationFrame(frame);}});canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(request);callbacks.onUnavailable?.();});layout();resize();request=requestAnimationFrame(frame);
- return{travel,beginIntro,setIntroTime:seconds=>introTime=seconds,endIntro,collapsePlanet,skip:arrive,land,cancel:restore,returnHome,setTheme:value=>{theme=value;renderer.toneMappingExposure=theme==='dark'?1.0:1.03;studio.ambient.intensity=theme==='dark'?.62:.90;sky.material.color.setHex(theme==='dark'?0xffffff:0x565548);for(const o of orbits.values()){o.orbit.material.color.setHex(theme==='dark'?0x8cb9b8:0x9d9e92);o.trail.material.color.setHex(theme==='dark'?0xb9ccb7:0x9b7247);}},setReduced:v=>reducedMotion=v,setPaused:v=>paused=v,zoom:amount=>{zoom=clamp(zoom+amount*.035,.82,1.35);},reset:()=>{orbitYaw=0;orbitPitch=0;zoom=1;fitKey="";},setGlass:clear=>active?.rack.setGlass(clear),setAssembly:()=>{},stepArchive:delta=>{if(active?.expansion===1)active.rack.step(delta);},selectArchive:index=>{if(active?.expansion===1)active.rack.select(index);},openArchive:()=>{if(active){if(active.expansion<1){expandPlanet();return;}readReady=false;active.rack.openFile();}},closeArchive:()=>{active?.rack.closeFile();readReady=false;}};
+ return{travel,beginIntro,setIntroTime:seconds=>introTime=seconds,endIntro,collapsePlanet,skip:arrive,land,cancel:restore,returnHome,setTheme:value=>{theme=value;renderer.toneMappingExposure=theme==='dark'?1.0:1.03;studio.ambient.intensity=theme==='dark'?.62:.90;studio.rim.intensity=theme==='dark'?2.27:2.0;sky.material.color.setHex(theme==='dark'?0xffffff:0x565548);for(const o of orbits.values()){o.orbit.material.color.setHex(theme==='dark'?0x8cb9b8:0x9d9e92);o.trail.material.color.setHex(theme==='dark'?0xb9ccb7:0x9b7247);}},setReduced:v=>reducedMotion=v,setPaused:v=>paused=v,zoom:amount=>{zoom=clamp(zoom+amount*.035,.82,1.35);},reset:()=>{orbitYaw=0;orbitPitch=0;zoom=1;fitKey="";},setGlass:clear=>active?.rack.setGlass(clear),setAssembly:()=>{},stepArchive:delta=>{if(active?.expansion===1)active.rack.step(delta);},selectArchive:index=>{if(active?.expansion===1)active.rack.select(index);},openArchive:()=>{if(active){if(active.expansion<1){expandPlanet();return;}readReady=false;active.rack.openFile();}},closeArchive:()=>{active?.rack.closeFile();readReady=false;}};
 }

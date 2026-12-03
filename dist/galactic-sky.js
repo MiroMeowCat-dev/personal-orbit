@@ -4,7 +4,8 @@ export function createGalacticSky(scene,camera,renderer){
  const geometry=new T.SphereGeometry(125,96,48);
  geometry.scale(-1,1,1);
  const material=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,toneMapped:false,fog:false});
- material.color.setRGB(1.04,1.08,1.20);
+ // Attenuate the photograph in linear light so its dense highlights leave room for the planets.
+ material.color.setRGB(.39,.42,.48);
  const sphere=new T.Mesh(geometry,material);
  sphere.name='milky-way-panorama';
  sphere.renderOrder=-1000;

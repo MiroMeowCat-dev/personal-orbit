@@ -1,5 +1,5 @@
 import {createOpening} from './opening.js?v=22';
-import { createUniverse } from './universe.js?v=36';
+import { createUniverse } from './universe.js?v=37';
 import { modules, getModule, renderArchive, escapeHTML } from './modules.js?v=20';
 const $=selector=>document.querySelector(selector);
 const landingTarget=$('#landing-target');
