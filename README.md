@@ -16,7 +16,7 @@ python -m http.server 8765 --bind 127.0.0.1 --directory dist
 
 ## 发布
 
-GitHub Pages 使用 GitHub Actions 发布 `dist/`。向 `main` 推送更新可触发发布，也可在 Actions 中手动运行 **Publish Personal Orbit**。
+GitHub Pages 使用 GitHub Actions 运行 `npm ci` 和 `npm run build`，将合并后的启动脚本和站点资源发布到 `_site/`。向 `main` 推送更新可触发发布，也可在 Actions 中手动运行 **Publish Personal Orbit**。如需在本地预览发布版本，请先执行这两条命令，再通过静态 HTTP 服务器打开 `_site/`。
 
 ## 素材来源
 

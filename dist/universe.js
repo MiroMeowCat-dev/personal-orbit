@@ -20,7 +20,15 @@ const descentPush=progress=>ease((progress-.14)/.86);
 const ids=['core','life','ai','lab','journey','connect'];
 const cameraBounds={core:1.12,life:1.33,ai:1.36,lab:1.58,journey:1.48,connect:1.42};
 export function createUniverse(canvas,callbacks){
- const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
+ const attributes={alpha:true,antialias:true,powerPreference:'default'};
+ const context=canvas.getContext('webgl2',attributes)||
+  canvas.getContext('webgl2',{...attributes,antialias:false,powerPreference:'low-power'});
+ if(!context){
+  const error=new Error('WebGL 2.0 is unavailable');
+  error.name='WebGLUnavailableError';
+  throw error;
+ }
+ const renderer=new T.WebGLRenderer({canvas,context});
 
  renderer.setClearColor(0,0);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.003,180),studio=setupStudio(renderer,scene);

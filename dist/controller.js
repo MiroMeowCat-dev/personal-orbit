@@ -36,15 +36,12 @@ const callbacks={
 function reportSceneFailure(error){
  if(error)console.warn('3D scene unavailable',error);
  opening.stop();
- startup.fail('3D 星系未能启动，请重新加载。');
+ startup.fail(error?.name==='WebGLUnavailableError'
+  ?'浏览器当前无法启用 WebGL 2.0。请查看图形加速是否开启。'
+  :'3D 星系渲染中断，点击重试。');
 }
 const opening=createOpening(()=>engine,()=>preferences.reduced,startup,reportSceneFailure);
-const {module,error}=await startup.scene;
-if(error){
- opening.stop();
- startup.fail('星系资源加载失败，请重新加载。');
- throw error;
-}
+const module=await startup.loadScene();
 try{
  engine=module.createUniverse($('#universe-canvas'),callbacks);
  engine.setTheme(preferences.theme);
