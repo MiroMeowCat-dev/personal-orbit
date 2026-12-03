@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.js';
-import {ease} from './journey.js?v=28';
+import {ease} from './journey.js?v=33';
 
 const TAU=Math.PI*2;
 const UP=new T.Vector3(0,1,0);

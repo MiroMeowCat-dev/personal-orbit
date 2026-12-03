@@ -1,7 +1,7 @@
 import * as T from './assets/three.module.js';
-import {createModel} from './models.js?v=39';
+import {createModel} from './models.js?v=42';
 import {addCoreSignature,createCoreShellMaterial,CORE_DOCK_NORMAL,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=31';
-import {identityPoint} from './identity.js';
+import {identityPoint} from './identity.js?v=22';
 import {addWorldSignature} from './world-signatures.js';
 import {spherePanel} from './planet-shell.js?v=26';
 import {createFloatingShell} from './floating-shell.js?v=26';

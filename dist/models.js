@@ -37,19 +37,13 @@ function hash(x,y,z){let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.im
 function noise(x,y,z){const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z);let fx=x-ix,fy=y-iy,fz=z-iz;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);fz=fz*fz*(3-2*fz);const mix=(a,b,t)=>a+(b-a)*t;return mix(mix(mix(hash(ix,iy,iz),hash(ix+1,iy,iz),fx),mix(hash(ix,iy+1,iz),hash(ix+1,iy+1,iz),fx),fy),mix(mix(hash(ix,iy,iz+1),hash(ix+1,iy,iz+1),fx),mix(hash(ix,iy+1,iz+1),hash(ix+1,iy+1,iz+1),fx),fy),fz);}
 function fbm(x,y,z){let a=.55,total=0;for(let i=0;i<5;i++){total+=noise(x,y,z)*a;x=x*2.03+7.1;y=y*2.03+3.6;z=z*2.03+1.9;a*=.48;}return total;}
 function textureFromPixels(w,h,data,color=true){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(data,w,h),0,0);const t=new T.CanvasTexture(c);if(color)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;}
-function planetMaps(kind){
- if(textureCache.has(kind))return textureCache.get(kind);const w=1024,h=512,map=new Uint8ClampedArray(w*h*4),height=new Uint8ClampedArray(w*h*4);const craters=[];
- for(let i=0;i<48;i++){const z=1-2*(i+.5)/48,a=i*2.399963,r=Math.sqrt(1-z*z);craters.push({n:V(Math.cos(a)*r,z,Math.sin(a)*r),r:.035+hash(i,7,2)*.20,d:.008+hash(i,2,8)*.020});}
+function terraMaps(){
+ if(textureCache.has('terra'))return textureCache.get('terra');const w=1024,h=512,map=new Uint8ClampedArray(w*h*4),height=new Uint8ClampedArray(w*h*4);
  for(let y=0;y<h;y++){const lat=y/(h-1)*Math.PI;for(let x=0;x<w;x++){const lon=x/(w-1)*TAU,nx=-Math.cos(lon)*Math.sin(lat),ny=Math.cos(lat),nz=Math.sin(lon)*Math.sin(lat);let r,g,b,bump;const n=fbm(nx*3.15+2,ny*3.15+3,nz*3.15-4),grain=noise(nx*180,ny*180,nz*180);
-  if(kind==='terra'){
-   const land=n>.505;const relief=Math.max(0,(n-.505)/.23);if(land){const forest=Math.min(1,relief*2);r=131-forest*51;g=151-forest*32;b=105-forest*37;if(relief<.055){r=179;g=174;b=136;}if(relief>.62){r=158+relief*33;g=155+relief*31;b=135+relief*40;}}else{const depth=Math.min(1,(.505-n)*8);r=47-depth*23;g=104-depth*34;b=118-depth*31;}
-   const pole=Math.max(0,(Math.abs(ny)-.91)*11)*(n*.6+.7);r=r*(1-pole)+205*pole;g=g*(1-pole)+215*pole;b=b*(1-pole)+205*pole;bump=land?65+relief*150:25+grain*5;r+=(grain-.5)*5;g+=(grain-.5)*5;b+=(grain-.5)*5;
-  }else{
-   let relief=(n-.48)*.05;for(const c of craters){const dot=nx*c.n.x+ny*c.n.y+nz*c.n.z;if(dot<1-c.r*c.r*1.7)continue;const d=Math.sqrt(Math.max(0,2-2*dot))/c.r;if(d<1.5){relief+=Math.exp(-Math.pow((d-1)/.11,2))*c.d*.65;if(d<1)relief-=c.d*(1-d*d)*.9;}}
-   const mare=Math.max(0,(.47-n)*2.3);r=155-mare*45+(grain-.5)*13+relief*400;g=148-mare*44+(grain-.5)*12+relief*380;b=132-mare*39+(grain-.5)*10+relief*330;bump=128+relief*2100+(grain-.5)*7;
-  }
+  const land=n>.505;const relief=Math.max(0,(n-.505)/.23);if(land){const forest=Math.min(1,relief*2);r=131-forest*51;g=151-forest*32;b=105-forest*37;if(relief<.055){r=179;g=174;b=136;}if(relief>.62){r=158+relief*33;g=155+relief*31;b=135+relief*40;}}else{const depth=Math.min(1,(.505-n)*8);r=47-depth*23;g=104-depth*34;b=118-depth*31;}
+  const pole=Math.max(0,(Math.abs(ny)-.91)*11)*(n*.6+.7);r=r*(1-pole)+205*pole;g=g*(1-pole)+215*pole;b=b*(1-pole)+205*pole;bump=land?65+relief*150:25+grain*5;r+=(grain-.5)*5;g+=(grain-.5)*5;b+=(grain-.5)*5;
   const i=(y*w+x)*4;map[i]=r;map[i+1]=g;map[i+2]=b;map[i+3]=255;const bh=Math.max(0,Math.min(255,bump));height[i]=height[i+1]=height[i+2]=bh;height[i+3]=255;
- }}const result={map:textureFromPixels(w,h,map),bumpMap:textureFromPixels(w,h,height,false)};textureCache.set(kind,result);return result;
+ }}const result={map:textureFromPixels(w,h,map),bumpMap:textureFromPixels(w,h,height,false)};textureCache.set('terra',result);return result;
 }
 function fresnelShell(parent,r,color,opacity=.19){return put(parent,new T.SphereGeometry(r,48,32),new T.ShaderMaterial({uniforms:{tint:{value:new T.Color(color)},strength:{value:opacity}},vertexShader:'varying vec3 n;varying vec3 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n;varying vec3 v;uniform vec3 tint;uniform float strength;void main(){float f=pow(1.-max(dot(normalize(n),normalize(v)),0.),3.);gl_FragColor=vec4(tint,f*strength);}',transparent:true,depthWrite:false,side:T.FrontSide}));}
 
@@ -91,7 +85,7 @@ export function createModel(id){
   const rear=sub(V(0,0,-.83));lathe(rear,[[.28,-.10],[.39,-.10],[.45,-.06],[.45,.03],[.34,.08],[.28,.06]],titanium);boltCircle(rear,.37,.06,8,.025,bronze);part(rear,V(0,0,-.25));
   badge(group,'MM-C / IDENTITY',.38,.09,V(0,-.64,.72));for(const s of [-1,1])roundedPlate(group,.05,.20,.02,.02,dark,V(s*.76,-.18,.60));radius=1.27;
  }else if(id==='life'){
-  const globe=sub(),material=physical(0xffffff,.035,.68,{...planetMaps('terra'),bumpScale:.014,clearcoat:.08});
+  const globe=sub(),material=physical(0xffffff,.035,.68,{...terraMaps(),bumpScale:.014,clearcoat:.08});
   earthColor.then(texture=>{if(texture){material.map=texture;material.bumpScale=.001;material.needsUpdate=true;}});
   ball(globe,.418,material,V(),80);part(globe,V(0,0,-.18));rotators.push({mesh:globe,axis:'y',speed:.035});fresnelShell(group,.433,0x7cbcc6,.22);
   // The camera is a free traveller. Its orbit is a motion, never a visible hoop.
@@ -166,14 +160,4 @@ export function createModel(id){
  }
  group.userData.id=id;group.userData.radius=radius;
  return{id,group,parts,glassMaterials,rotators,radius,update(time){for(const animate of animations)animate(time);}};
-}
-
-export function createRocket(){
- const g=new T.Group(),white=physical(0xe5e5da,.05,.39),dark=physical(0x253437,.3,.28),metal=physical(0x89958f,.8,.28),bronze=physical(0xb39974,.65,.32);
- lathe(g,[[0,-.32],[.068,-.32],[.075,-.27],[.075,.09],[.065,.18],[.045,.27],[.015,.34],[0,.35]],white,V(),64).rotation.x=-Math.PI/2;
- const nozzle=lathe(g,[[.027,-.03],[.046,-.03],[.055,.06],[.042,.075],[.026,.015]],dark,V(0,-.31,0),40);nozzle.rotation.x=Math.PI/2;
- for(const y of [-.23,.02,.17]){const band=torus(g,y===.17?.062:.076,.0025,bronze,V(0,y,0));band.rotation.x=Math.PI/2;}
- roundedPlate(g,.049,.088,.006,.022,dark,V(0,.09,.067));roundedPlate(g,.035,.064,.004,.016,physical(0x376b75,.5,.18),V(0,.09,.072));
- for(let i=0;i<3;i++){const a=i*TAU/3,fin=polygonPlate(g,[[0,.05],[.085,-.12],[.085,-.21],[0,-.17]],.009,metal,V(Math.cos(a)*.065,-.12,Math.sin(a)*.065),.006);fin.rotation.y=-a;}
- return g;
 }

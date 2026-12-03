@@ -1,11 +1,10 @@
 import * as T from './assets/three.module.js';
-import {identityPoint} from './identity.js';
+import {identityPoint} from './identity.js?v=22';
 import {getModule} from './modules.js?v=20';
 import {archiveMetadata,firstArchivePage,ROWS,TOTAL} from './archive-metadata.js';
-export {archiveMetadata,firstArchivePage} from './archive-metadata.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),TAU=Math.PI*2,clamp=T.MathUtils.clamp,ease=x=>T.MathUtils.smootherstep(x,0,1),damp=(a,b,k,dt)=>T.MathUtils.lerp(a,b,1-Math.exp(-k*dt));
 const accents={core:0xc6ab79,life:0x8db8b9,ai:0xad9ac0,lab:0x8ebfb2,journey:0xa3b58a,connect:0x80abbf};
-export function archiveOrbitPoint(angle,reveal=1){
+function archiveOrbitPoint(angle,reveal=1){
  const t=clamp(reveal,0,1),u=1-t,radius=T.MathUtils.lerp(.20,1.32,ease(t)),wave=.15*Math.sin(2*angle+.3)+.04*Math.sin(3*angle-.5);
  // One continuous lofted arc: upward and outward motion overlap, without three separate stops.
  const height=-.20*u*u*u+3*1.40*u*u*t+3*1.10*u*t*t+(wave-.26)*t*t*t;

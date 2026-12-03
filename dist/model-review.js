@@ -1,5 +1,5 @@
 import * as T from './assets/three.module.js';
-import {createModel} from './models.js';
+import {createModel} from './models.js?v=42';
 import {setupStudio} from './studio.js';
 const $=s=>document.querySelector(s);
 $('.finish').insertAdjacentHTML('beforeend','<a href="assets/model-sources.html" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:12px;color:#967448;font:9px monospace">地表资料与模型说明 ↗</a>');

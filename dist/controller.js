@@ -24,7 +24,6 @@ const callbacks={
  onDescent:()=>setView('descent'),
  onArrival:(id,meta)=>{setExpansionUI('intact');current=id;fileMeta=meta||null;tabIndex=meta?.category||0;setView('terminal');renderTerminal();},
  onUnfoldStart:opening=>{archivePanel(false);setExpansionUI(opening?'unfolding':'closing');},
- onMechanismStage:({stage})=>{document.body.dataset.hatchStage=stage;},
  onArchiveReady:()=>setExpansionUI('expanded'),
  onPlanetRestored:()=>setExpansionUI('intact'),
  onArchiveSelect:(index,meta)=>{tabIndex=index;fileMeta=meta||null;syncArchiveSelection();},
@@ -56,7 +55,7 @@ try{
  reportSceneFailure(error);
  throw error;
 }
-function setExpansionUI(state){document.body.dataset.planetState=state;const expanded=state==='expanded';$('.archive-browser').hidden=!expanded;document.body.classList.toggle('planet-expanded',expanded);document.body.classList.toggle('planet-unfolding',['unfolding','closing'].includes(state));$('#archive-open').hidden=['unfolding','closing'].includes(state);$('#archive-open-label').textContent=expanded?'阅读档案':'打开档案';$('#planet-reassemble').hidden=!expanded;$('#assembly-toggle').hidden=true;$('#interaction-hint').textContent='';}
+function setExpansionUI(state){document.body.dataset.planetState=state;const expanded=state==='expanded';$('.archive-browser').hidden=!expanded;document.body.classList.toggle('planet-expanded',expanded);document.body.classList.toggle('planet-unfolding',['unfolding','closing'].includes(state));$('#archive-open').hidden=['unfolding','closing'].includes(state);$('#archive-open-label').textContent=expanded?'阅读档案':'打开档案';$('#planet-reassemble').hidden=!expanded;$('#interaction-hint').textContent='';}
 function navigate(id){
  closeDirectory();if(!modules.some(m=>m.id===id)||['flight','station-orbit','descent','return'].includes(view)||(view==='terminal'&&id===current))return;archivePanel(false);engine.travel(id,{reduced:preferences.reduced});
 }
@@ -64,7 +63,7 @@ function renderTerminal(){
  const module=getModule(current);$('#location-label').textContent=module.name;$('#location-code').textContent=`ARCHIVE / ${module.code}`;$('#terminal-sector').textContent=`SECTOR ${module.index} / ${module.code}`;$('#surface-title').textContent=module.name;$('#surface-tagline').textContent=module.tagline;$('#document-id').textContent=`MM-C / ${module.index}0`;$('#document-subtitle').textContent=module.english;$('#document-title').textContent=module.name;$('#document-description').textContent=module.description;$('#document-index').textContent=`FILE ${module.index} / PERSONAL ARCHIVE`;$('#interaction-hint').textContent='';
  $('#document-tabs').innerHTML=module.tabs.map((name,index)=>`<button role="tab" id="archive-tab-${index}" aria-selected="${index===tabIndex}" aria-controls="document-content" tabindex="${index===tabIndex?0:-1}" data-tab="${index}">${name}</button>`).join('');$('#document-tabs').setAttribute('role','tablist');$('#document-content').setAttribute('role','tabpanel');$('#document-content').setAttribute('aria-labelledby',`archive-tab-${tabIndex}`);
  $('#document-content').innerHTML=renderArchive(current,tabIndex,data);$('#document-content').scrollTop=0;$('#terminal-sector-switch').innerHTML=modules.map(m=>`<button data-switch-module="${m.id}" class="${current===m.id?'active':''}" aria-label="切换到${m.name}" aria-current="${current===m.id?'true':'false'}"><small>${m.index}</small>${m.name}</button>`).join('');
- $('#assembly-toggle').setAttribute('aria-pressed','false');$('#assembly-toggle').textContent='拆解模型';$('#glass-toggle').setAttribute('aria-pressed','false');$('#glass-toggle').textContent='磨砂玻璃';engine.setAssembly(false);syncArchiveSelection();
+ $('#glass-toggle').setAttribute('aria-pressed','false');$('#glass-toggle').textContent='磨砂玻璃';syncArchiveSelection();
 }
 function syncArchiveSelection(){
  const m=getModule(current),meta=fileMeta||{page:tabIndex*6,total:18,row:0,code:`${current.toUpperCase()}-${String(tabIndex*6+1).padStart(3,'0')}`,title:m.tabs[tabIndex]};
@@ -101,7 +100,6 @@ $('#motion-toggle').addEventListener('click',()=>{preferences.paused=!preference
 function setTheme(theme){preferences.theme=theme;document.documentElement.dataset.theme=theme;$('#theme-toggle').setAttribute('aria-label',theme==='dark'?'切换浅色模式':'切换深色模式');document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#080c16':'#e8e5e1';engine.setTheme(theme);savePreferences();}
 $('#theme-toggle').addEventListener('click',()=>setTheme(preferences.theme==='dark'?'light':'dark'));setTheme(preferences.theme);motionButton();
 $('#glass-toggle').addEventListener('click',event=>{const button=event.currentTarget;const clear=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(clear));button.textContent=clear?'清晰玻璃':'磨砂玻璃';engine.setGlass(clear);});
-$('#assembly-toggle').addEventListener('click',event=>{const button=event.currentTarget;const exploded=button.getAttribute('aria-pressed')!=='true';button.setAttribute('aria-pressed',String(exploded));button.textContent=exploded?'重组模型':'拆解模型';engine.setAssembly(exploded);});
 const dialog=$('#detail-dialog');function openDialog(html,label){$('#dialog-content').innerHTML=html;dialog.setAttribute('aria-label',label);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;}function message(code,title,paragraphs,extra=''){openDialog(`<div class="dialog-body"><p class="micro">${escapeHTML(code)}</p><h2>${escapeHTML(title)}</h2>${paragraphs.map(p=>`<p>${escapeHTML(p)}</p>`).join('')}${extra}</div>`,title);}
 $('.dialog-close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))dialog.close();});
 function settings(){openDialog(`<div class="dialog-body"><p class="micro">DISPLAY / MOTION PREFERENCES</p><h2>选择你的探索方式。</h2><div class="setting-row"><span><strong>简化旅程</strong><small>跳过火箭飞行和推进镜头，直接进入档案。<br>适合偏好减少动态效果的访客。</small></span><button id="reduce-setting" aria-pressed="${preferences.reduced}">${preferences.reduced?'已开启':'已关闭'}</button></div><div class="setting-row"><span><strong>轨道动画</strong><small>控制星系的缓慢公转和自转。<br>暂停后仍可拖动、访问全部模块。</small></span><button id="motion-setting" aria-pressed="${!preferences.paused}">${preferences.paused?'已暂停':'运行中'}</button></div><p>不自动播放声音。显示偏好只保存在当前浏览器。</p></div>`,'显示与动画设置');$('#reduce-setting').addEventListener('click',()=>{preferences.reduced=!preferences.reduced;engine.setReduced(preferences.reduced);savePreferences();settings();});$('#motion-setting').addEventListener('click',()=>{preferences.paused=!preferences.paused;motionButton();savePreferences();settings();});}

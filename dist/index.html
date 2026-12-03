@@ -4,11 +4,11 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#e9e7e1"><meta name="description" content="MiroMeowCat 的可探索个人星系：从核心档案出发，乘火箭抵达生活、AI 创作、实验室、成长与社交卫星。">
   <title>MiroMeowCat / PERSONAL ORBIT OS</title>
-  <link rel="modulepreload" href="controller.js?v=40"><link rel="modulepreload" href="opening.js?v=39"><link rel="modulepreload" href="modules.js?v=20">
+  <link rel="modulepreload" href="controller.js?v=42"><link rel="modulepreload" href="opening.js?v=39"><link rel="modulepreload" href="modules.js?v=20">
   <link rel="modulepreload" href="assets/three.core.js"><link rel="modulepreload" href="assets/three.module.js">
-  <link rel="modulepreload" href="worlds.js?v=39"><link rel="modulepreload" href="models.js?v=39">
+  <link rel="modulepreload" href="worlds.js?v=42"><link rel="modulepreload" href="models.js?v=42">
   <script>
-    window.orbitScene = import('./universe.js?v=41').then(module => ({ module }), error => ({ error }));
+    window.orbitScene = import('./universe.js?v=42').then(module => ({ module }), error => ({ error }));
     try {
       if (JSON.parse(localStorage.getItem('miro-orbit-v8') || '{}')?.theme === 'dark') {
         document.documentElement.dataset.theme = 'dark';
@@ -66,7 +66,7 @@
 
     <section id="terminal" class="terminal" aria-label="模块终端" hidden>
       <div class="surface-caption"><span class="micro" id="terminal-sector">SECTOR 00 / CORE</span><h1 id="surface-title">核心档案</h1><p id="surface-tagline"></p><button id="archive-open" class="archive-open"><span id="archive-open-label">展开星球档案</span><span>↗</span></button></div>
-      <div class="archive-browser" hidden><button id="archive-prev" aria-label="上一份档案">←</button><div><small id="selected-file-code">FILE 01 / 03</small><strong id="selected-file-name">个人档案</strong></div><button id="archive-next" aria-label="下一份档案">→</button><span>拖动 / 滚轮翻档</span></div><div class="surface-instruments"><button id="planet-reassemble" hidden>星球归位 ↶</button><button id="glass-toggle" aria-pressed="false">磨砂玻璃</button><button id="assembly-toggle" aria-pressed="false" hidden>拆解模型</button></div><div id="terminal-sector-switch" class="planet-hops"></div>
+      <div class="archive-browser" hidden><button id="archive-prev" aria-label="上一份档案">←</button><div><small id="selected-file-code">FILE 01 / 03</small><strong id="selected-file-name">个人档案</strong></div><button id="archive-next" aria-label="下一份档案">→</button><span>拖动 / 滚轮翻档</span></div><div class="surface-instruments"><button id="planet-reassemble" hidden>星球归位 ↶</button><button id="glass-toggle" aria-pressed="false">磨砂玻璃</button></div><div id="terminal-sector-switch" class="planet-hops"></div>
       <article id="archive-panel" class="terminal-document" hidden><button id="archive-close" class="archive-close" aria-label="返回星球">返回星球 <span>↗</span></button><div class="document-route micro"><span id="document-id">MM-C / 000</span><span><i class="signal-dot"></i> ARCHIVE CONNECTED</span></div><header class="document-header"><span class="micro" id="document-subtitle">IDENTITY CORE</span><h2 id="document-title">核心档案</h2><p id="document-description"></p></header><nav class="document-tabs" id="document-tabs" aria-label="档案页签"></nav><div id="document-content" class="document-content" tabindex="-1"></div><footer class="document-footer micro"><span id="document-index">FILE 00 / PERSONAL ARCHIVE</span><span id="archive-clock" hidden></span><div class="reader-pagination"><button id="reader-prev" aria-label="上一页">←</button><button id="reader-next" aria-label="下一页">→</button></div></footer></article>
       <button id="return-orbit" class="return-orbit glass">↖ 返回星系 <span>ESC</span></button>
     </section>
@@ -150,6 +150,6 @@
     }, true);
   })();
   </script>
-  <script type="module" id="orbit-controller" src="controller.js?v=40"></script>
+  <script type="module" id="orbit-controller" src="controller.js?v=42"></script>
 </body>
 </html>
