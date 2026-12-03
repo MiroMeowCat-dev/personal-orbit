@@ -6,18 +6,12 @@
   <title>MiroMeowCat / PERSONAL ORBIT OS</title>
   <link rel="modulepreload" href="controller.js?v=42"><link rel="modulepreload" href="opening.js?v=39"><link rel="modulepreload" href="modules.js?v=20">
   <link rel="modulepreload" href="assets/three.core.js"><link rel="modulepreload" href="assets/three.module.js">
-  <link rel="modulepreload" href="worlds.js?v=42"><link rel="modulepreload" href="models.js?v=42">
+  <link rel="modulepreload" href="worlds.js?v=43"><link rel="modulepreload" href="models.js?v=42">
   <script>
-    window.orbitScene = import('./universe.js?v=42').then(module => ({ module }), error => ({ error }));
+    window.orbitScene = import('./universe.js?v=43').then(module => ({ module }), error => ({ error }));
     try {
       if (JSON.parse(localStorage.getItem('miro-orbit-v8') || '{}')?.theme === 'dark') {
         document.documentElement.dataset.theme = 'dark';
-        const preview = document.createElement('link');
-        preview.rel = 'preload';
-        preview.as = 'image';
-        preview.crossOrigin = 'anonymous';
-        preview.href = 'assets/milky-way-2048.webp';
-        document.head.append(preview);
       }
     } catch {}
     document.addEventListener('click', event => {
@@ -26,8 +20,9 @@
       else document.getElementById('opening').dataset.skipRequested = 'true';
     });
   </script>
+  <link rel="preload" href="assets/milky-way-2048.webp" as="image" crossorigin fetchpriority="low">
   <link rel="preload" href="assets/earth-color.jpg" as="image" crossorigin>
-  <link rel="preload" href="assets/fonts/Syncopate-Bold.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="fonts-misans.css"><link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="interface.css?v=39"><link rel="stylesheet" href="space.css?v=39"><link rel="stylesheet" href="typography.css"><link rel="stylesheet" href="opening.css?v=39"><link rel="stylesheet" href="refinement.css?v=39">
+  <link rel="preload" href="assets/fonts/Syncopate-Bold.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="fonts-misans.css"><link rel="icon" href="assets/mark.svg" type="image/svg+xml"><link rel="stylesheet" href="interface.css?v=39"><link rel="stylesheet" href="space.css?v=39"><link rel="stylesheet" href="typography.css"><link rel="stylesheet" href="opening.css?v=39"><link rel="stylesheet" href="refinement.css?v=43">
 </head>
 <body data-view="overview" class="intro-active">
   <main id="experience" aria-label="MiroMeowCat 个人星系" inert>

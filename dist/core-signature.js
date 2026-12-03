@@ -38,7 +38,18 @@ export function createCoreShellMaterial(shellRotation){
  map.generateMipmaps=true;
  map.anisotropy=4;
  map.needsUpdate=true;
- return new T.MeshPhysicalMaterial({map,metalness:.09,roughness:.49,clearcoat:.23,clearcoatRoughness:.42,side:T.DoubleSide});
+ const grainSize=[512,256],grain=new Uint8Array(grainSize[0]*grainSize[1]);
+ for(let i=0;i<grain.length;i++){
+  noise=(Math.imul(noise,1664525)+1013904223)>>>0;
+  grain[i]=115+(noise>>>27);
+ }
+ const bumpMap=new T.DataTexture(grain,...grainSize,T.RedFormat);
+ bumpMap.wrapS=T.RepeatWrapping;
+ bumpMap.magFilter=T.LinearFilter;
+ bumpMap.minFilter=T.LinearMipmapLinearFilter;
+ bumpMap.generateMipmaps=true;
+ bumpMap.needsUpdate=true;
+ return new T.MeshPhysicalMaterial({map,bumpMap,bumpScale:.008,metalness:.09,roughness:.49,clearcoat:.23,clearcoatRoughness:.42,side:T.DoubleSide});
 }
 
 function part(parent,geometry,material,name){
@@ -133,4 +144,5 @@ export function addCoreSignature(parent,{radius,fixedShell,metal,copper}){
  beltMetal.roughness=.30;
  beltMetal.metalness=.78;
  addBelt(fixedShell,radius,beltMetal,copper);
+ return{earFinish,beltMetal};
 }

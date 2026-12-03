@@ -1,6 +1,6 @@
 import * as T from './assets/three.module.js';
 import {createModel} from './models.js?v=42';
-import {addCoreSignature,createCoreShellMaterial,CORE_DOCK_NORMAL,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=31';
+import {addCoreSignature,createCoreShellMaterial,CORE_DOCK_NORMAL,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=43';
 import {identityPoint} from './identity.js?v=22';
 import {addWorldSignature} from './world-signatures.js';
 import {spherePanel} from './planet-shell.js?v=26';
@@ -79,9 +79,9 @@ export function createWorld(id,{ornaments=true}={}){
  const dock=launchPad(group,normal,Y.clone().applyQuaternion(skinRotation),radius,m,isCore);
  const localDock=normal.clone().applyQuaternion(skinRotation.clone().invert());
  const archiveFrame=new T.Group();archiveFrame.name='archive-frame';archiveFrame.rotation.y=Math.atan2(localDock.x,localDock.z);skin.add(archiveFrame);
- const accents=new T.Group();accents.name='world-landmarks';group.add(accents);let signature=null,animate=()=>{};const transientDecorations=[];
+ const accents=new T.Group();accents.name='world-landmarks';group.add(accents);let signature=null,coreFinish,animate=()=>{};const transientDecorations=[];
  if(ornaments){if(isCore){
-  addCoreSignature(accents,{radius,fixedShell:group,metal:m.metal,copper:m.copper});
+  coreFinish=addCoreSignature(accents,{radius,fixedShell:group,metal:m.metal,copper:m.copper});
  }else if(id==='life'){
   const source=createModel('life'),traveller=source.parts[1].object;traveller.removeFromParent();traveller.children[0].position.x=1.36;traveller.scale.setScalar(.91);accents.add(traveller);transientDecorations.push(traveller);animate=t=>source.update(t);
  }else{
@@ -106,7 +106,16 @@ export function createWorld(id,{ornaments=true}={}){
  const transientMaterials=[];for(const root of transientDecorations){const copies=new Map();root.traverse(o=>{if(!o.material)return;const copy=m=>{if(!copies.has(m)){const c=m.clone();copies.set(m,c);transientMaterials.push({material:c,opacity:m.opacity,transparent:m.transparent,depthWrite:m.depthWrite});}return copies.get(m);};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);});}
  function setArchiveProgress(progress){const hidden=T.MathUtils.smootherstep(progress/.10,0,1),alpha=1-hidden;for(const root of transientDecorations)root.visible=alpha>.001;for(const e of transientMaterials){e.material.opacity=e.opacity*alpha;e.material.transparent=e.transparent||alpha<.999;e.material.depthWrite=e.depthWrite&&alpha>.98;}}
  return{id,group,site,shell,body,hatch,archiveFrame,accents,signature,setArchiveProgress,radius:1.30,groundRadius:radius,cameraRadius:isCore?1.06:radius,landing:dock.point,landingNormal:dock.normal,dock,materials:m,surfaceRadiusAt:()=>radius,
+  setFinish(dark){
+   if(!coreFinish)return;
+   bodyMaterial.roughness=dark?.59:.49;
+   bodyMaterial.clearcoat=dark?.14:.23;
+   bodyMaterial.bumpScale=dark?.017:.008;
+   m.metal.roughness=dark?.33:.40;
+   coreFinish.earFinish.roughness=dark?.48:.41;
+   coreFinish.beltMetal.roughness=dark?.27:.30;
+  },
   update(t){animate(t);},setOpen(p){hatch.apply(p);},
-  dispose(){disposed=true;const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[])ms.add(m);});gs.forEach(g=>g.dispose());ms.forEach(m=>{for(const key of ['map','roughnessMap','normalMap'])m[key]?.dispose();m.dispose();});}
+  dispose(){disposed=true;const gs=new Set(),ms=new Set();group.traverse(o=>{if(o.geometry)gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:o.material?[o.material]:[])ms.add(m);});gs.forEach(g=>g.dispose());ms.forEach(m=>{for(const key of ['map','roughnessMap','normalMap','bumpMap'])m[key]?.dispose();m.dispose();});}
  };
 }

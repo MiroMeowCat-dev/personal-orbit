@@ -37,7 +37,17 @@ body.archive-opened #archive-panel:before{display:none}.archive-close{position:a
 body:is([data-view=station-orbit],[data-view=descent]) :is(.coordinate-grid,#interaction-hint,#location-code,.pill-divider){display:none}
 body:is([data-view=station-orbit],[data-view=descent]) .system-tools{visibility:hidden}
 
-#sky-credit{display:none}
+#sky-credit{
+ position:absolute;right:0;bottom:16px;color:#53594f;
+ font:10px/1.4 var(--sans);text-decoration:underline;text-underline-offset:3px;
+}
+[data-theme=light] body:not(.archive-opened) #experience .scene-surface{
+ background:radial-gradient(ellipse at 33% 30%,#f2eee4,#e7e5db 61%,#daddd5 100%)!important;
+}
+[data-theme=light] .coordinate-grid{opacity:0}
+[data-theme=light] :is(.planet-label,.system-header,.system-footer,.surface-caption){
+ text-shadow:0 1px 4px #f8f6ec;
+}
 [data-theme=dark]:root{
  --paper:#080c16;--ink:#ececf3;--muted:#b8c1d2;--line:#a9b6d944;
  --panel:#151d2cec;--glass:#151e2e80;--glass-line:#a9b6d947;
@@ -57,10 +67,7 @@ body:is([data-view=station-orbit],[data-view=descent]) .system-tools{visibility:
 [data-theme=dark] .overview-register{box-shadow:0 14px 38px #02050e88}
 [data-theme=dark] .planet-label strong{text-shadow:0 1px 2px #03050e,0 0 5px #03050e,0 0 10px #03050e}
 [data-theme=dark] .location-pill .signal-dot{box-shadow:0 0 7px #efc6898a}
-[data-theme=dark] #sky-credit{
- display:block;position:absolute;right:0;bottom:16px;color:#b8c1d2;
- font:10px/1.4 var(--sans);text-decoration:underline;text-underline-offset:3px;
-}
+[data-theme=dark] #sky-credit{color:#b8c1d2}
 html[data-theme=dark] body.intro-active .scene-surface::after{background:#080c16}
 [data-theme=dark] .opening{color:var(--ink);--mark-paper:#080c16}
 [data-theme=dark] .opening :is(.opening-kicker,.opening-route,.opening-footer){color:var(--muted)}
