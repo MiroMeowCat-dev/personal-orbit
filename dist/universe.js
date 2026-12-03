@@ -1,7 +1,7 @@
 import * as T from './assets/three.module.js';
 import {createGalacticSky} from './galactic-sky.js?v=45';
 import {createStarship} from './starship.js?v=48';
-import {createCoreBooster} from './ship-booster.js';
+import {createCoreBooster} from './ship-booster.js?v=49';
 import {journeyActuation} from './ship-actuation.js?v=48';
 import {createWorld,DOCK_PRESS} from './worlds.js?v=48';
 import {createOrbitArchiveRack} from './orbit-archives.js?v=47';
@@ -179,7 +179,7 @@ export function createUniverse(canvas,callbacks){
  function setFocus(id){if(id===focusId)return;focusId=id;callbacks.onFocus?.(id);for(const [key,o] of orbits){o.orbit.material.opacity=key===id?.52:.18;o.trail.material.opacity=key===id?.95:.52;}}
  const ship=createStarship(),rocket=ship.group,booster=createCoreBooster();
  const SHIP_SCALE=.30,ROCKET_FOOT=ship.bottom*SHIP_SCALE,stackHeight=(booster.mount+booster.length-ship.bottom)*SHIP_SCALE;
- const BOOSTER_RELEASE=.19;
+ const SIDE_BOOSTER_RELEASE=.105,BOOSTER_RELEASE=.23,BOOSTER_CLEAR=.39;
  scene.add(rocket,booster.group);rocket.visible=false;
  rocket.scale.setScalar(SHIP_SCALE);booster.group.scale.setScalar(SHIP_SCALE);
  function positionBooster(position,quaternion){
@@ -188,18 +188,20 @@ export function createUniverse(canvas,callbacks){
   booster.group.quaternion.copy(quaternion);
  }
  function updateBooster(release,p,throttle){
-  if(!release||p>=.36){booster.group.visible=false;return;}
+  if(!release||p>=BOOSTER_CLEAR){booster.group.visible=false;return;}
+  const sideProgress=clamp((p-SIDE_BOOSTER_RELEASE)/(BOOSTER_CLEAR-SIDE_BOOSTER_RELEASE),0,1);
+  const sidePower=throttle*(1-ease(sideProgress/.23));
   if(p<BOOSTER_RELEASE){
    positionBooster(rocket.position,rocket.quaternion);
-   booster.update(clock,throttle);
+   booster.update(clock,throttle,sideProgress,sidePower);
    return;
   }
-  const t=(p-BOOSTER_RELEASE)/(.36-BOOSTER_RELEASE);
+  const t=(p-BOOSTER_RELEASE)/(BOOSTER_CLEAR-BOOSTER_RELEASE);
   positionBooster(release.position,release.quaternion);
   booster.group.position.addScaledVector(release.direction,.72*ease(t/.36)-1.12*t*t)
-   .addScaledVector(release.followRight,.86*t*t);
+   .addScaledVector(release.followRight,.55*t*t);
   booster.group.rotateZ(-.32*ease(t));
-  booster.update(clock,.46*(1-ease(t/.35)));
+  booster.update(clock,.46*(1-ease(t/.35)),sideProgress,sidePower);
   fade(booster.group,1-ease((t-.65)/.35));
  }
  const vapor=new T.Group();scene.add(vapor);const puffs=[];for(let i=0;i<24;i++){const p=mesh(vapor,new T.SphereGeometry(1,12,9),new T.MeshBasicMaterial({color:0xb7c8d0,transparent:true,opacity:.0,depthWrite:false}));puffs.push(p);}vapor.visible=false;
