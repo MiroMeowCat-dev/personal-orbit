@@ -6,7 +6,7 @@ export function openingReveal(seconds){
  return Math.min(1,Math.max(0,(seconds-reveal)/(end-reveal)));
 }
 
-export function createOpening(engine,reduced){
+export function createOpening(getEngine,reduced,onUnavailable){
  const overlay=document.querySelector('#opening'),experience=document.querySelector('#experience');
  const stateLabel=document.querySelector('#opening-state');
  let request=0,started=0,running=false,hideTimer;
@@ -18,7 +18,7 @@ export function createOpening(engine,reduced){
   if(!running)return;
   running=false;
   cancelAnimationFrame(request);
-  engine.endIntro();
+  try{getEngine().endIntro();}catch(error){onUnavailable(error);}
   document.body.classList.remove('intro-active');
   experience.style.removeProperty('--opening-paper');
   experience.inert=false;
@@ -29,7 +29,7 @@ export function createOpening(engine,reduced){
  function tick(now){
   if(!running)return;
   const seconds=(now-started)/1000,{volume,reveal,end}=OPENING_TIMING;
-  engine.setIntroTime(seconds);
+  try{getEngine().setIntroTime(seconds);}catch(error){onUnavailable(error);finish();return;}
   overlay.dataset.stage=seconds<1.3?'line':seconds<volume?'copy':seconds<reveal?'volume':'unfold';
   overlay.dataset.lines=seconds<1.6?'0':seconds<2.5?'1':seconds<3.4?'2':'3';
   const progress=openingReveal(seconds);
@@ -50,10 +50,12 @@ export function createOpening(engine,reduced){
   overlay.style.setProperty('--opening-ui','1');
   document.body.classList.add('intro-active');
   experience.inert=true;
-  engine.beginIntro();
   running=true;
   started=performance.now();
-  if(reduced()){finish();return;}
+  const skipped=Boolean(overlay.dataset.skipRequested);
+  delete overlay.dataset.skipRequested;
+  try{getEngine().beginIntro();}catch(error){onUnavailable(error);finish();return;}
+  if(skipped||reduced()){finish();return;}
   request=requestAnimationFrame(tick);
  }
  document.querySelector('#opening-skip').addEventListener('click',finish);

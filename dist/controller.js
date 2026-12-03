@@ -1,8 +1,10 @@
-import {createOpening} from './opening.js?v=22';
-import { createUniverse } from './universe.js?v=37';
+import {createOpening} from './opening.js?v=38';
+import {createFlatUniverse} from './flat-universe.js';
 import { modules, getModule, renderArchive, escapeHTML } from './modules.js?v=20';
 const $=selector=>document.querySelector(selector);
 const landingTarget=$('#landing-target');
+const openingOverlay=$('#opening'),openingSkip=$('#opening-skip');
+let engine,finishOpening=()=>{};
 let current='core',tabIndex=0,view='overview',lastTrigger=null,toastTimer,fileMeta=null;
 let data={name:'MiroMeowCat',contactEmail:'',socials:[]};
 const reducedQuery=matchMedia('(prefers-reduced-motion: reduce)'),hoverQuery=matchMedia('(hover:hover)');
@@ -13,7 +15,7 @@ const toast=message=>{clearTimeout(toastTimer);$('#toast').textContent=message;$
 function setView(next){view=next;document.body.dataset.view=next;landingTarget.hidden=next!=='station-orbit';$('#overview-ui').hidden=next!=='overview';$('#flight-ui').hidden=next!=='flight';$('#terminal').hidden=next!=='terminal';$('#experience').classList.toggle('terminal-active',next==='terminal');}
 function archivePanel(open,notify=true){document.body.classList.remove('reader-switching');$('#archive-panel').hidden=!open;document.body.classList.toggle('archive-opened',open);$('#archive-open').setAttribute('aria-expanded',String(open));if(!open&&notify)engine.closeArchive();}
 function closeDirectory(){$('#system-directory').hidden=true;$('#directory-toggle').setAttribute('aria-expanded','false');$('#directory-toggle').setAttribute('aria-label','展开星系目录');}
-const engine=createUniverse($('#universe-canvas'),{
+const callbacks={
  onSelect:id=>{lastTrigger=$(`.planet-label[data-destination="${id}"]`);navigate(id);},
  onJourney:({from,to,returning,simple})=>{const a=getModule(from),b=getModule(to);document.body.dataset.destination=to;document.body.dataset.flightPhase=simple?'core':'prepare';setView('flight');$('#location-label').textContent=returning?'返航核心':'航程进行中';$('#location-code').textContent=`${a.code} → ${b.code}`;$('#flight-route').textContent=simple?'IDENTITY CORE / INTERIOR ACCESS':`${a.code} → ${b.code}`;$('#flight-destination').textContent=`DESTINATION / ${b.code}`;$('#flight-percent').textContent='00%';$('#flight-progress-fill').style.width='0%';},
  onProgress:({phase,progress})=>{document.body.dataset.flightPhase=phase;$('#flight-percent').textContent=`${Math.round(progress*100).toString().padStart(2,'0')}%`;$('#flight-progress-fill').style.width=`${progress*100}%`;},
@@ -31,8 +33,41 @@ const engine=createUniverse($('#universe-canvas'),{
  onArchiveOpen:(index,meta)=>{document.body.classList.remove('reader-switching');tabIndex=index;fileMeta=meta||null;syncArchiveSelection();archivePanel(true);},
  onFocus:id=>{const m=getModule(id);$('#focus-code').textContent=`${m.index} / ${m.code}`;$('#focus-name').textContent=id==='core'?'MiroMeowCat':m.name;$('#focus-tagline').textContent=m.tagline;},
  onReturn:()=>{setExpansionUI('intact');archivePanel(false);setView('overview');document.body.dataset.destination='';$('#location-label').textContent='星系总览';$('#location-code').textContent='ORBIT / HOME';$('#interaction-hint').textContent='拖动观察 · 点击星球进入 · 0–5 快捷访问';lastTrigger?.focus({preventScroll:true});},
- onUnavailable:()=>{$('#engine-fallback').hidden=false;toast('当前设备使用简化视图，所有档案仍可直接访问。');}
-});
+ onUnavailable:enableFlatMode
+};
+function enableFlatMode(error){
+ if(document.body.classList.contains('flat-mode'))return;
+ if(error)console.warn('3D scene unavailable',error);
+ engine=createFlatUniverse(callbacks);
+ document.body.classList.add('flat-mode');
+ $('#engine-fallback').hidden=false;
+ $('#intro-replay').hidden=true;
+ finishOpening();
+ if(view!=='overview')engine.returnHome();
+}
+async function loadUniverse(){
+ const loading=import('./universe.js?v=38').catch(error=>{
+  console.warn('3D scene failed to load',error);
+  return null;
+ });
+ let timer,skip;
+ const bypass=new Promise(resolve=>{
+  skip=()=>resolve(null);
+  timer=setTimeout(skip,8500);
+  openingSkip.addEventListener('click',skip,{once:true});
+  if(openingOverlay.dataset.skipRequested)skip();
+ });
+ try{
+  const module=await Promise.race([loading,bypass]);
+  if(module)engine=module.createUniverse($('#universe-canvas'),callbacks);
+ }catch(error){enableFlatMode(error);}
+ finally{
+  clearTimeout(timer);
+  openingSkip.removeEventListener('click',skip);
+ }
+ if(!engine)enableFlatMode();
+}
+await loadUniverse();
 function setExpansionUI(state){document.body.dataset.planetState=state;const expanded=state==='expanded';$('.archive-browser').hidden=!expanded;document.body.classList.toggle('planet-expanded',expanded);document.body.classList.toggle('planet-unfolding',['unfolding','closing'].includes(state));$('#archive-open').hidden=['unfolding','closing'].includes(state);$('#archive-open-label').textContent=expanded?'阅读档案':'打开档案';$('#planet-reassemble').hidden=!expanded;$('#assembly-toggle').hidden=true;$('#interaction-hint').textContent='';}
 function navigate(id){
  closeDirectory();if(!modules.some(m=>m.id===id)||['flight','station-orbit','descent','return'].includes(view)||(view==='terminal'&&id===current))return;archivePanel(false);engine.travel(id,{reduced:preferences.reduced});
@@ -91,4 +126,6 @@ fetch('site-data.json').then(response=>{if(!response.ok)throw Error('Data unavai
 history.replaceState(null,'',location.pathname+location.search+'#overview');
 
 engine.setReduced(preferences.reduced);
-createOpening(engine,()=>preferences.reduced||document.body.classList.contains('flat-mode'));
+openingOverlay.dataset.startupReady='true';
+const opening=createOpening(()=>engine,()=>preferences.reduced||document.body.classList.contains('flat-mode'),enableFlatMode);
+finishOpening=opening.finish;
