@@ -1,10 +1,10 @@
 import * as T from './assets/three.module.js';
 import {createModel} from './models.js?v=42';
-import {addCoreSignature,createCoreShellMaterial,CORE_DOCK_NORMAL,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=43';
+import {addCoreSignature,createCoreShellMaterial,CORE_DOCK_NORMAL,CORE_HULL_AXIS,CORE_HULL_CUT} from './core-signature.js?v=50';
 import {identityPoint} from './identity.js?v=22';
 import {addWorldSignature} from './world-signatures.js';
 import {spherePanel} from './planet-shell.js?v=26';
-import {createFloatingShell} from './floating-shell.js?v=26';
+import {createFloatingShell} from './floating-shell.js?v=50';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),TAU=Math.PI*2;
 export const WORLD_RADIUS=.92,HATCH_ANGLE=1.30;
 export const SURFACE_NORMAL=V(.05,.79,.61).normalize();
@@ -44,7 +44,7 @@ function launchPad(root,n,up,r,m,isCore){
   return V(p.x*width*.47,.043+p.z*.005,-p.y*width*.47);
  });
  put(surface,new T.TubeGeometry(new T.CatmullRomCurve3(points,true),128,.0030,8,true),ink);
- return{pad,surface,width,point:n.clone().multiplyScalar(r+.039),normal:n.clone(),set(signal=0,press=0){
+ return{pad,surface,width,point:V(0,.039,0),set(signal=0,press=0){
   edge.emissiveIntensity=signal*1.65;ink.emissiveIntensity=signal*.35;surface.position.y=-DOCK_PRESS*press;
  }};
 }
@@ -73,11 +73,12 @@ export function createWorld(id,{ornaments=true}={}){
  const body=put(skin,spherePanel(radius,hatchAngle,Math.PI,0,TAU,64,128,.035,{smoothSkin:isCore}),bodyMaterial);body.name='continuous-world-shell';
  const hatch=createFloatingShell(skin,m,{radius,angle:hatchAngle,material:id==='lab'?m.white:bodyMaterial,smoothSkin:isCore});
  const site=new T.Group();site.name='surface-site';site.quaternion.copy(q);site.position.copy(SURFACE_NORMAL).multiplyScalar(radius);group.add(site);
- // The switch sits on the fixed shell, below the rim and on the front meridian.
- const latitude=hatchAngle+.22,azimuth=-.46;
+ // Keep the dock on the upper shell, away from its service fixtures.
+ const latitude=hatchAngle-.55,azimuth=.28;
  const normal=isCore?CORE_DOCK_NORMAL.clone():V(Math.cos(azimuth)*Math.sin(latitude),Math.cos(latitude),Math.sin(azimuth)*Math.sin(latitude)).applyQuaternion(skinRotation);
- const dock=launchPad(group,normal,Y.clone().applyQuaternion(skinRotation),radius,m,isCore);
  const localDock=normal.clone().applyQuaternion(skinRotation.clone().invert());
+ const dock=launchPad(hatch.lid,localDock,Y,radius,m,isCore);
+ const landing=normal.clone().multiplyScalar(radius+dock.point.y);
  const archiveFrame=new T.Group();archiveFrame.name='archive-frame';archiveFrame.rotation.y=Math.atan2(localDock.x,localDock.z);skin.add(archiveFrame);
  const accents=new T.Group();accents.name='world-landmarks';group.add(accents);let signature=null,coreFinish,animate=()=>{};const transientDecorations=[];
  if(ornaments){if(isCore){
@@ -98,14 +99,14 @@ export function createWorld(id,{ornaments=true}={}){
   else if(id==='journey'){const base=cylinder(mount,.075,.012,mat(0x718665,.04,.78));for(let j=0;j<3;j++){const peak=put(mount,new T.ConeGeometry(.030+j*.005,.07+j*.024,5),j===1?m.white:mat(0x819574,.03,.8),V((j-1)*.034,.035+j*.01,0));peak.rotation.y=j*.7;}}
   else if(id==='connect'){put(mount,new T.BoxGeometry(.115,.014,.085),m.metal);for(let x=0;x<4;x++)for(let z=0;z<3;z++)put(mount,new T.BoxGeometry(.021,.004,.021),m.dark,V((x-1.5)*.025,.010,(z-1)*.025));}
  }
- // The landing switch shares the stationary hull. Other fixtures follow the cap beneath them.
+ // Fixtures on the upper shell follow the cap when it opens.
  {
-  group.updateWorldMatrix(true,true);const candidates=[...accents.children,...group.children.filter(o=>o!==shell&&o!==site&&o!==accents&&o!==dock.pad)];
+  group.updateWorldMatrix(true,true);const candidates=[...accents.children,...group.children.filter(o=>o!==shell&&o!==site&&o!==accents)];
   for(const object of candidates){if(transientDecorations.includes(object))continue;const bounds=new T.Box3().setFromObject(object),center=skin.worldToLocal(bounds.getCenter(V()));if(center.y>Math.cos(hatchAngle)*radius+.018)hatch.lid.attach(object);}
  }
  const transientMaterials=[];for(const root of transientDecorations){const copies=new Map();root.traverse(o=>{if(!o.material)return;const copy=m=>{if(!copies.has(m)){const c=m.clone();copies.set(m,c);transientMaterials.push({material:c,opacity:m.opacity,transparent:m.transparent,depthWrite:m.depthWrite});}return copies.get(m);};o.material=Array.isArray(o.material)?o.material.map(copy):copy(o.material);});}
  function setArchiveProgress(progress){const hidden=T.MathUtils.smootherstep(progress/.10,0,1),alpha=1-hidden;for(const root of transientDecorations)root.visible=alpha>.001;for(const e of transientMaterials){e.material.opacity=e.opacity*alpha;e.material.transparent=e.transparent||alpha<.999;e.material.depthWrite=e.depthWrite&&alpha>.98;}}
- return{id,group,site,shell,body,hatch,archiveFrame,accents,signature,setArchiveProgress,radius:1.30,groundRadius:radius,cameraRadius:isCore?1.06:radius,landing:dock.point,landingNormal:dock.normal,dock,materials:m,surfaceRadiusAt:()=>radius,
+ return{id,group,site,shell,body,hatch,archiveFrame,accents,signature,setArchiveProgress,radius:1.30,groundRadius:radius,cameraRadius:isCore?1.06:radius,landing,landingNormal:normal,dock,materials:m,surfaceRadiusAt:()=>radius,
   setFinish(dark){
    if(!coreFinish)return;
    bodyMaterial.roughness=dark?.59:.49;

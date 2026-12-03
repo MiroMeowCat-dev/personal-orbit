@@ -5,7 +5,7 @@ const UP=V(0,1,0),FRONT=V(0,0,1),TAU=Math.PI*2;
 export const CORE_HULL_AXIS=V(0,.915,-.403).normalize();
 const CORE_TRIM_AXIS=V(0,.988,-.151).normalize();
 export const CORE_HULL_CUT=1.255;
-const dockLatitude=CORE_HULL_CUT+.34;
+const dockLatitude=CORE_HULL_CUT-.51;
 export const CORE_DOCK_NORMAL=V(0,Math.cos(dockLatitude),Math.sin(dockLatitude))
  .applyQuaternion(new T.Quaternion().setFromUnitVectors(UP,CORE_HULL_AXIS));
 

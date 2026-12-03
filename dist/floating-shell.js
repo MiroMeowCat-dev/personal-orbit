@@ -15,5 +15,5 @@ export function createFloatingShell(parent,m,{radius=.92,angle=1.425,material=m.
  badgeSite.name='lid-badge-mount';badgeSite.position.y=radius;lid.add(badgeSite);
  let progress=0;function apply(p=0){progress=T.MathUtils.clamp(p,0,1);lid.position.y=1.12*progress;return{lift:lid.position.y,slide:0,clear:progress>.99};}
  // Materials stay opaque: the cap physically returns after the files have cleared the globe.
- return{root,lid,badgeSite,bridge:new T.Group(),apply,setExteriorAlpha(){},get progress(){return progress;}};
+ return{root,lid,badgeSite,rimHeight:seat,bridge:new T.Group(),apply,setExteriorAlpha(){},get progress(){return progress;}};
 }

@@ -33,7 +33,7 @@ export function stationSightline(center,direction,normal,up,distance,spheres,{tr
  const targetRadius=spheres.find(body=>body.center.distanceToSquared(center)<1e-8)?.radius??0;
  const framing=Math.asin(Math.min(.95,targetRadius/distance));
  let best=direction,bestScore=-Infinity;
- const tilts=landingPad?[0,.12,-.12,.24,-.24]:
+ const tilts=landingPad?[0,.09,-.09,.15,-.15]:
   track?[0,.18,-.18,.37,-.37,.60,-.60,.78,-.78]:[0,.18,-.18,.37,-.37,.60,-.60];
  const swings=landingPad?[0,.16,-.16,.31,-.31]:track?[0,.21,-.21,.43,-.43,.68,-.68,.91,-.91,1.10,-1.10]:[0,.21,-.21,.43,-.43,.68,-.68,.91,-.91];
  for(const tilt of tilts)for(const swing of swings){
@@ -57,7 +57,7 @@ export function stationSightline(center,direction,normal,up,distance,spheres,{tr
   if(landingPad){
    const screenUp=up.clone().projectOnPlane(ray).normalize();
    const padHeight=normal.dot(screenUp),padAcross=normal.dot(screenUp.cross(ray));
-   composition=-29*Math.abs(padHeight-.52)-21*Math.abs(padAcross+.055)
+   composition=-29*Math.abs(padHeight-.52)-21*Math.abs(padAcross+.04)-32*Math.abs(ray.dot(up)-.27)
     -28*Math.max(0,facing-.83);
   }
   const score=margin*28+Math.min(0,sight-.13)*14+Math.min(0,facing-.52)*20

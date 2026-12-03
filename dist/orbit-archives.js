@@ -4,16 +4,20 @@ import {getModule} from './modules.js?v=20';
 import {archiveMetadata,firstArchivePage,ROWS,TOTAL} from './archive-metadata.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),TAU=Math.PI*2,clamp=T.MathUtils.clamp,ease=x=>T.MathUtils.smootherstep(x,0,1),damp=(a,b,k,dt)=>T.MathUtils.lerp(a,b,1-Math.exp(-k*dt));
 const accents={core:0xc6ab79,life:0x8db8b9,ai:0xad9ac0,lab:0x8ebfb2,journey:0xa3b58a,connect:0x80abbf};
-function archiveOrbitPoint(angle,reveal=1){
- const t=clamp(reveal,0,1),u=1-t,radius=T.MathUtils.lerp(.20,1.32,ease(t)),wave=.15*Math.sin(2*angle+.3)+.04*Math.sin(3*angle-.5);
+const ORBIT_RADIUS=1.32;
+function archiveOrbitPoint(angle,reveal,orbitHeight){
+ const t=clamp(reveal,0,1),u=1-t,radius=T.MathUtils.lerp(.20,ORBIT_RADIUS,ease(t));
  // One continuous lofted arc: upward and outward motion overlap, without three separate stops.
- const dockClearance=.42*ease((Math.cos(angle)-.86)/.14);
- const height=-.20*u*u*u+3*1.40*u*u*t+3*1.10*u*t*t+(wave-.26-dockClearance)*t*t*t;
+ const height=-.20*u*u*u+3*1.40*u*u*t+3*1.10*u*t*t+orbitHeight*t*t*t;
  return V(Math.sin(angle)*radius,height,Math.cos(angle)*radius);
 }
-export function createOrbitArchiveRack(id,onSelect,onRetract){
+export function createOrbitArchiveRack(id,orbitHeight,onSelect,onRetract){
  const labels=getModule(id).tabs,code=id.toUpperCase();
  const group=new T.Group();group.name='standing-orbit-archives';const items=[],hits=[],geometries=[],materials=[];
+ const guideGeometry=new T.BufferGeometry().setFromPoints(Array.from({length:144},(_,i)=>archiveOrbitPoint(TAU*i/144,1,orbitHeight)));
+ const guideMaterial=new T.LineBasicMaterial({color:accents[id],transparent:true,opacity:0,depthWrite:false});
+ const guide=new T.LineLoop(guideGeometry,guideMaterial);guide.name='level-archive-orbit';group.add(guide);
+ geometries.push(guideGeometry);materials.push(guideMaterial);
  const mat=(color,metalness=.1,roughness=.45)=>{const m=new T.MeshStandardMaterial({color,metalness,roughness});materials.push(m);return m;};
  const frame=mat(0x9ea99f,.55,.42),paper=mat(0xe5e5dc,.08,.56),ink=mat(0x40574f,.20,.47),accent=mat(accents[id],.5,.33),dark=mat(0x293c36,.2,.5);
  const geom=(w,h,d)=>{const g=new T.BoxGeometry(w,h,d);geometries.push(g);return g;},cover=geom(.26,.32,.010),inset=geom(.252,.312,.002),tab=geom(.040,.008,.014),spine=geom(.002,.278,.010),line=geom(.103,.005,.001),codePlate=geom(.19,.035,.001);
@@ -31,13 +35,13 @@ export function createOrbitArchiveRack(id,onSelect,onRetract){
    else put(file,codePlate,ink,V(.008,-.094,side*.009));
   }
   put(file,tab,accent,V(-.075,.168,0));const scanMat=new T.MeshBasicMaterial({color:0x8ebfb2,transparent:true,opacity:0});materials.push(scanMat);const scan=put(file,geom(.232,.004,.002),scanMat,V(0,.12,.013));
-  items.push({file,body,scan,angle:0,velocity:0,lift:0,liftVelocity:0,baseQuaternion:new T.Quaternion()});
+  items.push({file,body,scan,angle:0,velocity:0,baseQuaternion:new T.Quaternion()});
  }
  let selected=0,target=0,progress=0,reveal=0,phase=.08,hover=-1,pending=null,simulationTime=0,auto=true,phaseTarget=null,readAngle=0,manualPause=0,glass=null;
  const focus=V(),readPosition=V(.64,.25,1.79),readNormal=V(.28,.43,1).normalize(),readUp=V(0,1,0),readQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(readNormal,V(),readUp));
  const metadata=index=>archiveMetadata(id,index);
  const emit=()=>{const meta=metadata(selected);onSelect?.(meta.category,meta);};
- function pulse(index,strength=1){for(let i=0;i<TOTAL;i++){const d=Math.min(Math.abs(i-index),TOTAL-Math.abs(i-index)),weight=Math.exp(-d*d*.36);items[i].velocity+=.8*weight*strength;items[i].liftVelocity+=.23*weight*strength;}}
+ function pulse(index,strength=1){for(let i=0;i<TOTAL;i++){const d=Math.min(Math.abs(i-index),TOTAL-Math.abs(i-index)),weight=Math.exp(-d*d*.36);items[i].velocity+=.8*weight*strength;}}
  function selectPage(index,{read=false}={}){
   const next=(index%TOTAL+TOTAL)%TOTAL,changed=next!==selected;
   const keepReading=read||target===1||pending?.read===true;
@@ -62,12 +66,14 @@ export function createOrbitArchiveRack(id,onSelect,onRetract){
   progress+=clamp(target-progress,-dt*.86,dt*.70);if(progress===0&&pending){const p=pending;pending=null;selected=p.index;emit();if(p.read)openFile();}
   if(reveal>.99&&progress===0&&target===0){if(phaseTarget!==null){const delta=Math.atan2(Math.sin(phaseTarget-phase),Math.cos(phaseTarget-phase));phase+=delta*(1-Math.exp(-dt*5));if(Math.abs(delta)<.003)phaseTarget=null;}else if(auto&&manualPause===0)phase=(phase+.09*dt*(hover>=0?.20:1))%TAU;}
   const take=ease(progress/.70),cameraMix=ease((progress-.56)/.44),scale=T.MathUtils.lerp(.38,1,ease(reveal));
+  guide.visible=reveal>.72;
+  guideMaterial.opacity=.25*ease((reveal-.72)/.28)*(1-.72*cameraMix);
   for(let i=0;i<TOTAL;i++){
-   const item=items[i],distance=hover<0?99:Math.min(Math.abs(i-hover),TOTAL-Math.abs(i-hover)),weight=Math.exp(-distance*distance*.43),targetAngle=weight*.13,targetLift=weight*.08;
+   const item=items[i],distance=hover<0?99:Math.min(Math.abs(i-hover),TOTAL-Math.abs(i-hover)),weight=Math.exp(-distance*distance*.43),targetAngle=weight*.13;
    // Stable spring integration also handles reduced-motion jumps without numerical explosions.
-   const steps=Math.max(1,Math.ceil(dt/.022)),h=dt/steps;for(let k=0;k<steps;k++){item.velocity+=((targetAngle-item.angle)*52-item.velocity*8)*h;item.angle+=item.velocity*h;item.liftVelocity+=((targetLift-item.lift)*58-item.liftVelocity*8.4)*h;item.lift+=item.liftVelocity*h;}
-   const angle=(i===selected&&progress>0?readAngle:i/TOTAL*TAU+phase),pos=archiveOrbitPoint(angle,reveal),yaw=angle+item.angle+(auto?.028*Math.sin(clock*1.2+i*.71):0),bank=auto?.025*Math.sin(clock*.9+i*.87):0;
-   pos.y+=reveal*(item.lift+(auto?.014*Math.sin(clock*1.1+i*.64):0));item.baseQuaternion.setFromEuler(new T.Euler(0,yaw-Math.PI/2,bank,'YXZ'));
+   const steps=Math.max(1,Math.ceil(dt/.022)),h=dt/steps;for(let k=0;k<steps;k++){item.velocity+=((targetAngle-item.angle)*52-item.velocity*8)*h;item.angle+=item.velocity*h;}
+   const angle=(i===selected&&progress>0?readAngle:i/TOTAL*TAU+phase),pos=archiveOrbitPoint(angle,reveal,orbitHeight),yaw=angle+item.angle+(auto?.028*Math.sin(clock*1.2+i*.71):0),bank=auto?.025*Math.sin(clock*.9+i*.87):0;
+   item.baseQuaternion.setFromEuler(new T.Euler(0,yaw-Math.PI/2,bank,'YXZ'));
    // Page local X points radially, Y stays vertical; local Z is tangential to the orbit.
    item.file.position.copy(pos);item.file.quaternion.copy(item.baseQuaternion);item.file.scale.setScalar(scale);
    if(i===selected&&progress>0){const swing=ease((take-.28)/.72),direction=pos.clone().normalize(),turn=new T.Quaternion().setFromUnitVectors(direction,readPosition.clone().normalize()),radius=T.MathUtils.lerp(pos.length(),readPosition.length(),ease(take/.28));direction.applyQuaternion(new T.Quaternion().slerp(turn,swing));item.file.position.copy(direction).multiplyScalar(radius);item.file.quaternion.slerp(readQ,take);item.file.rotateY(.12*Math.sin(readAngle)*take*(1-take));item.file.scale.multiplyScalar(1+.22*take);}
@@ -75,8 +81,8 @@ export function createOrbitArchiveRack(id,onSelect,onRetract){
   }
   group.updateWorldMatrix(true,true);const file=items[selected].file;focus.copy(file.getWorldPosition(V()));const quaternion=file.getWorldQuaternion(new T.Quaternion());return{progress,cameraMix,focus:focus.clone(),normal:V(0,0,1).applyQuaternion(quaternion),up:V(0,1,0).applyQuaternion(quaternion),right:V(1,0,0).applyQuaternion(quaternion),selected:metadata(selected).category,meta:metadata(selected),ready:progress>.965};
  }
- function reset(){selected=target=progress=reveal=0;phase=.08;hover=-1;pending=null;phaseTarget=null;manualPause=0;items.forEach(i=>i.angle=i.velocity=i.lift=i.liftVelocity=0);update(0,0);}
- reset();return{group,items,hits,metadata,update,get orbit(){return true;},get total(){return TOTAL;},get selected(){return metadata(selected).category;},get pageIndex(){return selected;},get meta(){return metadata(selected);},get progress(){return progress;},get open(){return target===1;},get phase(){return phase;},get reveal(){return reveal;},
+ function reset(){selected=target=progress=reveal=0;phase=.08;hover=-1;pending=null;phaseTarget=null;manualPause=0;items.forEach(i=>i.angle=i.velocity=0);update(0,0);}
+ reset();return{group,items,hits,metadata,update,orbitHeight,get orbit(){return true;},get total(){return TOTAL;},get selected(){return metadata(selected).category;},get pageIndex(){return selected;},get meta(){return metadata(selected);},get progress(){return progress;},get open(){return target===1;},get phase(){return phase;},get reveal(){return reveal;},
   select:category=>selectPage(firstArchivePage(category)),selectPage,step:delta=>selectPage((pending?.index??selected)+delta),openFile,closeFile,hoverPage,hoverAt(){hoverPage(null);},rotate:dx=>{if(progress<.01){phase+=dx;phaseTarget=null;manualPause=1.5;}},panBy:dx=>{phase+=dx*2;phaseTarget=null;manualPause=1.5;},endPan(){},setReveal:p=>reveal=clamp(p,0,1),setMotion:enabled=>auto=enabled,setGlass:clear=>{glass=clear;paper.roughness=clear?.22:.56;},reset,
   dispose(){geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());atlas?.dispose();}
  };
