@@ -18,24 +18,53 @@ export function createGalacticSky(scene,camera,renderer){
  const x=bulge.clone().negate();
  sphere.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,north,x.clone().cross(north)));
 
- let requested=false,fade=0;
- function update(enabled,amount,dt,reducedMotion){
-  if(enabled&&!requested){
-   requested=true;
-   const width=innerWidth>760&&renderer.capabilities.maxTextureSize>=6000?6000:4096;
-   new T.TextureLoader().load(new URL(`./assets/milky-way-${width}.webp`,import.meta.url).href,texture=>{
+ const textures=new T.TextureLoader();
+ const preview={width:2048,attempts:0,pending:false,retryAt:0};
+ const maxSize=renderer.capabilities.maxTextureSize;
+ const full={width:innerWidth>760&&maxSize>=6000?6000:maxSize>=4096?4096:2048,attempts:0,pending:false,retryAt:0};
+ let fade=0,loadedWidth=0,startedAt;
+ function request(tier,now){
+  const {width,attempts}=tier;
+  if(tier.pending||width<=loadedWidth||attempts>=3||now<tier.retryAt)return;
+  tier.pending=true;
+  const url=new URL(`./assets/milky-way-${width}.webp`,import.meta.url);
+  if(attempts)url.searchParams.set('retry',attempts);
+  textures.load(url.href,texture=>{
+    tier.pending=false;
+    if(width<=loadedWidth){texture.dispose();return;}
     texture.colorSpace=T.SRGBColorSpace;
     texture.wrapS=T.RepeatWrapping;
     texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    const previous=material.map;
     material.map=texture;
     material.needsUpdate=true;
-   },undefined,()=>{ /* Keep the dark backdrop and foreground stars if the panorama is unavailable. */ });
-  }
+    loadedWidth=width;
+    previous?.dispose();
+  },undefined,()=>{
+   tier.pending=false;
+   tier.attempts++;
+   if(width===6000){
+    tier.width=4096;
+    tier.attempts=0;
+    tier.retryAt=0;
+   }else tier.retryAt=performance.now()+1000*2**tier.attempts;
+  });
+ }
+ function update(enabled,amount,dt,reducedMotion){
   if(!enabled){
+   if(startedAt!==undefined){
+    startedAt=undefined;
+    for(const tier of [preview,full])if(!tier.pending)tier.attempts=tier.retryAt=0;
+   }
    fade=0;
    sphere.visible=false;
    return;
   }
+  const now=performance.now();
+  startedAt??=now;
+  request(preview,now);
+  // Prefer the small image, with a head start for the full image if the preview stalls.
+  if(full.width>2048&&(loadedWidth||now-startedAt>=2500))request(full,now);
   if(material.map)fade=reducedMotion?1:Math.min(1,fade+dt*2.4);
   material.opacity=fade*amount;
   sphere.visible=material.opacity>.001;
